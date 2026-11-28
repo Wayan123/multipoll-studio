@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 private val Enclosure = Color(0xff18332f)
 private val PanelInk = Color(0xfff3f8ef)
 private val PanelLegend = Color(0xffbdd4c7)
-internal val FieldColors = lightColorScheme(
+internal val FieldLight = lightColorScheme(
     primary = Color(0xff006a55), onPrimary = Color.White,
     primaryContainer = Color(0xffceeddd), onPrimaryContainer = Enclosure,
     secondary = Color(0xff46645a), secondaryContainer = Color(0xffdcebe0), onSecondaryContainer = Enclosure,
@@ -35,6 +35,16 @@ internal val FieldColors = lightColorScheme(
     outline = Color(0xff747f76), outlineVariant = Color(0xffc3cdc3),
     error = Color(0xffa43520), errorContainer = Color(0xffffe2d7), onErrorContainer = Color(0xff5c1b09)
 )
+internal val FieldDark = darkColorScheme(
+    primary = Color(0xff84dbbb), onPrimary = Color(0xff00382b),
+    primaryContainer = Color(0xff224e40), onPrimaryContainer = Color(0xffbfefda),
+    secondary = Color(0xffb1cdbf), secondaryContainer = Color(0xff30483e),
+    background = Color(0xff101915), onBackground = Color(0xffe4eee7),
+    surface = Color(0xff141e19), onSurface = Color(0xffe4eee7),
+    surfaceVariant = Color(0xff25342d), onSurfaceVariant = Color(0xffb7c9bd),
+    outline = Color(0xff8a9e91), outlineVariant = Color(0xff43534a)
+)
+internal val FieldColors: ColorScheme @Composable get() = MaterialTheme.colorScheme
 internal val ControlShape = RoundedCornerShape(8.dp)
 
 @Composable

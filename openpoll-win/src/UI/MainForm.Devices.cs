@@ -392,7 +392,7 @@ namespace MultiPollStudio.UI
 
         void ShowGuide()
         {
-            using (var f = new Form { Text = "Troubleshooting Guide", Size = new System.Drawing.Size(760, 600), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false })
+            using (var f = new AppearanceForm { Text = "Troubleshooting Guide", Size = new System.Drawing.Size(760, 600), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false })
             {
                 var t = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, Font = Ui.Mono(),
                                       Text = Diagnosis.Guide().Replace("\n", "\r\n"), BackColor = System.Drawing.SystemColors.Window };

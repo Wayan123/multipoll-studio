@@ -4,11 +4,11 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PySide6.QtCore import QSettings, Qt
-from PySide6.QtGui import QAction, QActionGroup, QKeySequence
+from PySide6.QtCore import QEvent, QSettings, Qt
+from PySide6.QtGui import QAction, QActionGroup, QColor, QKeySequence, QPalette
 from PySide6.QtWidgets import (
     QApplication, QDialog, QFileDialog, QHBoxLayout, QLabel, QListWidget, QMainWindow, QMdiArea, QMdiSubWindow,
-    QMessageBox, QPushButton, QVBoxLayout, QCheckBox, QAbstractItemView,
+    QMessageBox, QPushButton, QVBoxLayout, QCheckBox, QAbstractItemView, QFrame, QSizePolicy, QToolButton, QWidget,
 )
 
 from .. import __version__
@@ -18,6 +18,7 @@ from ..model import PollDocument
 from ..protocol import FC, ModbusError, Status
 from ..support import traffic_line
 from ..transport import ConnectionSettings
+from .appearance import DESIGNS, THEMES, apply_theme, modern_style, preference
 from .bridge import install, post_to_gui
 from .dialogs import ConnectionDialog, TestCenterDialog, show_error
 from .pollwindow import PollWindow
@@ -106,6 +107,12 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("MultiPoll Studio")
         self.qsettings = QSettings("MultiPoll Studio", "MultiPoll Studio")
+        self.theme = preference(self.qsettings, "theme", THEMES)
+        self.design = preference(self.qsettings, "design", DESIGNS)
+        self._native_style = QApplication.style().objectName()
+        self._appearance_key = None
+        if self.theme != "System":
+            apply_theme(self.theme, self._native_style)
         self.conn_settings = self._load_conn_settings()
         self.traffic = TrafficWindow(self)
         self.engine = PollEngine(
@@ -115,11 +122,19 @@ class MainWindow(QMainWindow):
         self.mdi = QMdiArea()
         self.mdi.setViewMode(QMdiArea.SubWindowView)
         self.mdi.subWindowActivated.connect(self._sync_actions)
-        self.setCentralWidget(self.mdi)
+        shell = QWidget()
+        self.workspace_layout = QHBoxLayout(shell)
+        self.workspace_layout.setContentsMargins(0, 0, 0, 0)
+        self.workspace_layout.setSpacing(0)
+        self.workspace_layout.addWidget(self.mdi, 1)
+        self.setCentralWidget(shell)
         self.conn_label = QLabel("No connection")
         self.statusBar().addPermanentWidget(self.conn_label)
         self.statusBar().showMessage("For Help, press F1.")
         self._build_menus()
+        self.rail = self._build_rail()
+        self.workspace_layout.insertWidget(0, self.rail)
+        self._refresh_appearance()
         self.resize(1000, 680)
         self.new_window()
         if self.qsettings.value("auto_connect", False, type=bool):
@@ -148,6 +163,84 @@ class MainWindow(QMainWindow):
             self._window_actions.append(a)
         return a
 
+    def _appearance_menu(self, menu, label, key, choices):
+        submenu = menu.addMenu(label)
+        group = QActionGroup(submenu)
+        for choice in choices:
+            action = submenu.addAction(choice)
+            action.setObjectName(f"{key}_{choice.lower()}")
+            action.setCheckable(True)
+            group.addAction(action)
+            action.setChecked(choice == getattr(self, key))
+            action.triggered.connect(lambda _, value=choice: self._choose_appearance(key, value))
+
+    def _choose_appearance(self, key, value):
+        if getattr(self, key) == value:
+            return
+        setattr(self, key, value)
+        self.qsettings.setValue(f"appearance/{key}", value)
+        if key == "theme":
+            apply_theme(value, self._native_style)
+        self._refresh_appearance()
+
+    def _build_rail(self) -> QFrame:
+        rail = QFrame()
+        rail.setObjectName("instrumentRail")
+        rail.setSizePolicy(QSizePolicy.Fixed, QSizePolicy.Expanding)
+        layout = QVBoxLayout(rail)
+        layout.setContentsMargins(12, 14, 12, 12)
+        layout.setSpacing(2)
+        title = QLabel("Poll controls")
+        title.setObjectName("railTitle")
+        font = title.font()
+        font.setPointSizeF(font.pointSizeF() * 1.3)
+        title.setFont(font)
+        layout.addWidget(title)
+        self.link_status = QLabel(self.conn_label.text())
+        self.link_status.setTextFormat(Qt.PlainText)
+        self.link_status.setWordWrap(True)
+        for caption, actions in (
+            ("Connection", (self.connect_act, self.disconnect_act)),
+            ("Active poll", (self.setup_act, self.once_act, self.enabled_act)),
+            ("Diagnostics", (self.traffic_act, self.console_act)),
+        ):
+            layout.addSpacing(12)
+            label = QLabel(caption)
+            label.setObjectName("railSection")
+            layout.addWidget(label)
+            if caption == "Connection":
+                layout.addWidget(self.link_status)
+            for action in actions:
+                button = QToolButton()
+                button.setDefaultAction(action)
+                button.setToolButtonStyle(Qt.ToolButtonTextOnly)
+                button.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
+                button.setFocusPolicy(Qt.StrongFocus)
+                layout.addWidget(button)
+        layout.addStretch()
+        return rail
+
+    def _refresh_appearance(self):
+        palette = QApplication.palette()
+        dark = palette.color(QPalette.Window).lightness() < 128
+        modern = self.design == "Modern"
+        key = (modern, dark, palette.color(QPalette.Dark).rgba())
+        if self._appearance_key == key:
+            return
+        self._appearance_key = key
+        self.setStyleSheet(modern_style(dark) if modern else "")
+        self.rail.setVisible(modern)
+        self.conn_label.setVisible(not modern)
+        canvas = QColor("#10191c" if dark else "#d4dfde") if modern else palette.color(QPalette.Dark)
+        self.mdi.setBackground(canvas)
+        for win in self.windows():
+            win.apply_appearance(modern, dark)
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() == QEvent.PaletteChange and hasattr(self, "rail"):
+            self._refresh_appearance()
+
     def _build_menus(self) -> None:
         self._window_actions: list[QAction] = []
         mb = self.menuBar()
@@ -173,7 +266,7 @@ class MainWindow(QMainWindow):
         self._act(e, "Select &All", w(lambda x: x.table.selectAll()), "Ctrl+A", needs_window=True)
 
         c = mb.addMenu("&Connection")
-        self._act(c, "&Connect…", self.connect_dialog, "F3")
+        self.connect_act = self._act(c, "&Connect…", self.connect_dialog, "F3")
         self.disconnect_act = self._act(c, "&Disconnect", self.disconnect, "F4")
         c.addSeparator()
         auto = c.addMenu("Auto Connect")
@@ -182,8 +275,8 @@ class MainWindow(QMainWindow):
         self._act(c, "&Quick Connect", self.quick_connect, "F5")
 
         s = mb.addMenu("&Poll")
-        self._act(s, "Poll &Setup…", w(lambda x: x.open_definition()), "F8", needs_window=True)
-        self._act(s, "Read/Write &Once", w(lambda x: x.read_once()), "F6", needs_window=True)
+        self.setup_act = self._act(s, "Poll &Setup…", w(lambda x: x.open_definition()), "F8", needs_window=True)
+        self.once_act = self._act(s, "Read/Write &Once", w(lambda x: x.read_once()), "F6", needs_window=True)
         self.enabled_act = self._act(s, "Polling &Enabled", w(lambda x: x.set_enabled(self.enabled_act.isChecked())),
                                      "Shift+F6", checkable=True, needs_window=True)
         s.addSeparator()
@@ -218,8 +311,8 @@ class MainWindow(QMainWindow):
         addr_group.addAction(self.proto_act)
 
         tools = mb.addMenu("&Tools")
-        self._act(tools, "&Frame Console…", self.test_center, "Alt+T")
-        self._act(tools, "&Communication Traffic…", self.show_traffic)
+        self.console_act = self._act(tools, "&Frame Console…", self.test_center, "Alt+T")
+        self.traffic_act = self._act(tools, "&Communication Traffic…", self.show_traffic)
         tools.addSeparator()
         self._act(tools, "&Error Counters", w(lambda x: ErrorCountersDialog(x, self).exec()), "F11", needs_window=True)
         self._act(tools, "&Reset Counters", w(lambda x: x.reset_counters()), "F12", needs_window=True)
@@ -228,6 +321,9 @@ class MainWindow(QMainWindow):
         self._act(tools, "Stop L&ogging", w(lambda x: x.stop_log()), "Alt+O", needs_window=True)
 
         v = mb.addMenu("&View")
+        self._appearance_menu(v, "&Theme", "theme", THEMES)
+        self._appearance_menu(v, "&Design", "design", DESIGNS)
+        v.addSeparator()
         tb = self._act(v, "&Status Bar", lambda on: self.statusBar().setVisible(on), checkable=True)
         tb.setChecked(True)
         self._act(v, "&Always On Top", self._always_on_top, checkable=True)
@@ -249,6 +345,7 @@ class MainWindow(QMainWindow):
         return [s.widget() for s in self.mdi.subWindowList()]
 
     def _add_window(self, win: PollWindow) -> QMdiSubWindow:
+        win.apply_appearance(self.design == "Modern", QApplication.palette().color(QPalette.Window).lightness() < 128)
         sub = _PollSubWindow(win)
         self.mdi.addSubWindow(sub)
         sub.show()
@@ -358,6 +455,7 @@ class MainWindow(QMainWindow):
 
     def _connection_changed(self, up: bool, text: str) -> None:
         self.conn_label.setText(text if up else f"No connection — {text}")
+        self.link_status.setText(f"Connected\n{text}" if up else self.conn_label.text())
         if not up:
             self.traffic.error(text)
         self._sync_actions()

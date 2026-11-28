@@ -2,7 +2,8 @@ package id.multipoll.field
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.SystemBarStyle
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.core.view.WindowCompat
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
@@ -21,12 +22,24 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val bars = SystemBarStyle.light(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
+        enableEdgeToEdge()
         session = FieldSession(this) { runOnUiThread { revision++ } }
         setContent {
             val state = remember(revision) { SessionView(session) }
-            MaterialTheme(colorScheme = FieldColors) { FieldConsole(session, state) }
+            val prefs = remember { getSharedPreferences("appearance", MODE_PRIVATE) }
+            var theme by remember { mutableStateOf(prefs.getString("theme", "Sistem") ?: "Sistem") }
+            var design by remember { mutableStateOf(prefs.getString("design", "Klasik") ?: "Klasik") }
+            val dark = theme == "Gelap" || (theme == "Sistem" && isSystemInDarkTheme())
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
+            MaterialTheme(colorScheme = if (dark) FieldDark else FieldLight) {
+                FieldConsole(session, state, theme, design, { theme = it; prefs.edit().putString("theme", it).apply() },
+                    { design = it; prefs.edit().putString("design", it).apply() })
+            }
         }
     }
 
@@ -70,21 +83,55 @@ private enum class Pane(val label: String, val title: String) {
     PORT("Port", "Sambungan USB"), READ("Baca", "Pembacaan"), WRITE("Tulis", "Penulisan")
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FieldConsole(session: FieldSession, state: SessionView) {
+private fun FieldConsole(session: FieldSession, state: SessionView, theme: String, design: String,
+                         setTheme: (String) -> Unit, setDesign: (String) -> Unit) {
     var pane by remember { mutableStateOf(Pane.PORT) }
     var port by remember { mutableStateOf(PortSetup()) }
     var read by remember { mutableStateOf(ReadSetup()) }
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    var appearance by remember { mutableStateOf(false) }
+    val modern = design == "Modern"
+    val navigate: (Pane) -> Unit = { item ->
+        if (pane == Pane.WRITE && item != pane) session.unlock(false)
+        pane = item
+    }
+    if (appearance) AlertDialog(onDismissRequest = { appearance = false }, title = { Text("Tampilan") },
+        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            val themes = listOf("Sistem", "Putih", "Gelap")
+            val designs = listOf("Klasik", "Modern")
+            Choice("Tema", theme, themes, true) { setTheme(themes[it]) }
+            Choice("Desain", design, designs, true) { setDesign(designs[it]) }
+        } }, confirmButton = { TextButton(onClick = { appearance = false }) { Text("Selesai") } })
     Surface(color = FieldColors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().imePadding()) {
+            if (modern) {
+                Surface(color = FieldColors.primaryContainer) {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text("MultiPoll  /  Field", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                        TextButton(onClick = { appearance = true }) { Text("Tampilan") }
+                    }
+                }
+                PrimaryTabRow(selectedTabIndex = pane.ordinal) {
+                    Pane.entries.forEach { item ->
+                        Tab(selected = item == pane, onClick = { navigate(item) }, text = { Text(item.label) })
+                    }
+                }
+            }
             key(pane) {
                 Column(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
                         .padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ConsoleHeading(pane.title)
+                        if (modern) Text(pane.title, modifier = Modifier.padding(top = 12.dp),
+                            style = MaterialTheme.typography.headlineSmall)
+                        else {
+                            ConsoleHeading(pane.title)
+                            TextButton(onClick = { appearance = true }) { Text("Tampilan") }
+                        }
                         StatusPanel(state)
                         when (pane) {
                             Pane.PORT -> PortScreen(session, state, port, { port = it }, onRead = { pane = Pane.READ })
@@ -103,13 +150,11 @@ private fun FieldConsole(session: FieldSession, state: SessionView) {
                     }
                 }
             }
-            if (!imeOpen) NavigationBar(containerColor = FieldColors.surface, tonalElevation = 0.dp,
+            if (!modern && !imeOpen) NavigationBar(containerColor = FieldColors.surface, tonalElevation = 0.dp,
                 windowInsets = WindowInsets(0, 0, 0, 0)) {
                 Pane.entries.forEachIndexed { index, item ->
-                    NavigationBarItem(selected = pane == item, onClick = {
-                        if (pane == Pane.WRITE && item != Pane.WRITE) session.unlock(false)
-                        pane = item
-                    }, icon = { InstrumentGlyph(index) }, label = { Text(item.label) })
+                    NavigationBarItem(selected = pane == item, onClick = { navigate(item) },
+                        icon = { InstrumentGlyph(index) }, label = { Text(item.label) })
                 }
             }
         }

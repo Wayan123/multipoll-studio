@@ -74,6 +74,14 @@ multipoll-studio                       # GUI
 multipoll-studio plant.mpollw          # GUI with a workspace
 ```
 
+**View > Theme** selects System, White or Dark. System follows the Qt desktop
+palette, including changes while the app is open. **View > Design** switches
+independently between Classic (the original MDI layout) and Modern. Modern puts
+connection, active-poll and diagnostic actions in a left rail. Each poll shows
+its function and address range above the grid and its counters below. Both
+settings apply immediately, stay local to this user and do not change saved
+documents or workspaces. The default is System with Classic.
+
 | Key | Action |
 |---|---|
 | F3 / F4 / F5 | Connect / Disconnect / Quick connect |
@@ -121,6 +129,22 @@ pytest
 The suite runs against a real pymodbus slave on loopback (TCP, UDP, RTU/ASCII over TCP) and a
 serial line through a pty (RTU and ASCII via pyserial). It covers every function code, exceptions,
 timeouts, CRC/LRC, display formats, PLC addressing, multi-window polling and reconnects.
+
+For a focused appearance check, install the `gui,test` extras and run from this
+directory. The test switches the live menu actions through all six combinations
+while two poll windows read a local TCP simulator, then reopens the main window
+with the saved preferences. It uses temporary settings, not your real connections.
+
+```sh
+shots=$(mktemp -d)
+QT_QPA_PLATFORM=offscreen MULTIPOLL_SCREENSHOT_DIR="$shots" python -m pytest -q tests/test_appearance.py
+printf 'Modern / Dark: %s/modern-dark.png\n' "$shots"
+```
+
+To check desktop integration on Linux, run `XDG_CONFIG_HOME="$(mktemp -d)" multipoll-studio`
+in the graphical session. Leave **View > Theme > System** selected, switch the
+desktop's light/dark preference and compare both designs. Choose **White** or
+**Dark** and repeat: that explicit selection should remain unchanged.
 
 ## Development history
 

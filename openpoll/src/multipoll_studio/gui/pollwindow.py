@@ -8,13 +8,13 @@ from PySide6.QtCore import Qt
 from PySide6.QtGui import QBrush, QColor
 from PySide6.QtWidgets import (
     QAbstractItemView, QApplication, QColorDialog, QFileDialog, QFontDialog, QHeaderView, QLabel,
-    QMenu, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
+    QHBoxLayout, QMenu, QMessageBox, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
 from .. import protocol
 from ..engine import PollEngine, PollResult
 from ..formats import DisplayFormat, decode, encode, parse_coil, parse_value
-from ..model import PollDefinition, PollDocument, address_label
+from ..model import FUNCTION_LABELS, PollDefinition, PollDocument, address_label
 from ..protocol import FC, ModbusError, Status
 from ..support import DataLogger, LogSettings, render_values
 from .bridge import post_to_gui
@@ -45,11 +45,25 @@ class PollWindow(QWidget):
         self._editing = False
         self.dirty = False
 
+        self._modern = False
+        self.register_title = QLabel()
+        self.register_title.setObjectName("registerTitle")
+        title_font = self.register_title.font()
+        title_font.setPointSizeF(title_font.pointSizeF() * 1.2)
+        self.register_title.setFont(title_font)
+        self.register_title.hide()
         self.status = QLabel()
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.error_line = QLabel("No connection")
-        self.error_line.setStyleSheet("color: #c00000; font-weight: bold")
+        self.error_line.setTextFormat(Qt.PlainText)
+        self.footer = QWidget()
+        self.footer_layout = QHBoxLayout(self.footer)
+        self.footer_layout.setContentsMargins(0, 0, 0, 0)
+        self.counts = QLabel()
+        self.footer_layout.addWidget(self.counts)
+        self.footer.hide()
         self.table = QTableWidget()
+        self.table.setObjectName("registerGrid")
         self.table.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.table.setEditTriggers(QAbstractItemView.DoubleClicked | QAbstractItemView.EditKeyPressed
                                    | QAbstractItemView.AnyKeyPressed)
@@ -60,13 +74,38 @@ class PollWindow(QWidget):
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(2, 2, 2, 2)
+        layout.addWidget(self.register_title)
         layout.addWidget(self.status)
         layout.addWidget(self.error_line)
         layout.addWidget(self.table)
+        layout.addWidget(self.footer)
 
         self.poll_id = engine.add_poll(self.doc.definition, self._on_result)
         self.rebuild()
         self.resize(560, 360)
+
+    def apply_appearance(self, modern: bool, dark: bool) -> None:
+        error_ink = "#ffaaa3" if dark else "#a12624"
+        self.error_line.setStyleSheet(f"color: {error_ink}; font-weight: bold")
+        if self._modern == modern:
+            return
+        self._modern = modern
+        margin = 8 if modern else 2
+        self.layout().setContentsMargins(margin, margin, margin, margin)
+        self.register_title.setVisible(modern)
+        if modern:
+            self.footer_layout.insertWidget(0, self.error_line, 1)
+            self.table.verticalHeader().setDefaultSectionSize(max(self.table.fontMetrics().height() + 6,
+                                                                  self.table.verticalHeader().minimumSectionSize()))
+        else:
+            self.layout().insertWidget(2, self.error_line)
+            self.table.verticalHeader().resetDefaultSectionSize()
+        self.footer.setVisible(modern)
+        self.error_line.show()
+        self.error_line.setWordWrap(modern)
+        self.table.setAlternatingRowColors(modern)
+        self.table.horizontalHeader().setStretchLastSection(modern)
+        self._update_status()
 
     # -- identity ------------------------------------------------------------------
     def title(self) -> str:
@@ -141,6 +180,13 @@ class PollWindow(QWidget):
         d = self.doc.definition
         st = self.engine.stats(self.poll_id)
         disabled = "" if d.enabled else "  (DISABLED)"
+        if self._modern:
+            self.register_title.setText(FUNCTION_LABELS[d.function])
+            start = address_label(d.function, d.address, self.doc.view.plc_addresses)
+            end = address_label(d.function, d.address + d.quantity - 1, self.doc.view.plc_addresses)
+            self.status.setText(f"Unit {d.slave_id}   ·   {start}–{end}   ·   {d.scan_rate_ms} ms{disabled}")
+            self.counts.setText(f"Requests {st.tx}   |   Errors {st.errors}")
+            return
         self.status.setText(f"Requests {st.tx} | Errors {st.errors} | Unit {d.slave_id} | "
                             f"FC {d.function:02d} | Interval {d.scan_rate_ms} ms{disabled}")
 

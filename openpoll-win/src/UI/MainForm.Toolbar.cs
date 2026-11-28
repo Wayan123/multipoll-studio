@@ -11,7 +11,7 @@ namespace MultiPollStudio.UI
     {
         readonly Dictionary<string, ToolStripMenuItem> _commands = new Dictionary<string, ToolStripMenuItem>();
         readonly Dictionary<string, string> _commandHelp = new Dictionary<string, string>();
-        readonly List<Image> _toolbarImages = new List<Image>();
+        Color _iconInk;
         ToolStrip _toolbar;
         ToolStripLabel _targetLabel;
         bool _contextHelp;
@@ -48,7 +48,10 @@ namespace MultiPollStudio.UI
             _targetLabel = new ToolStripLabel { Name = "target", ForeColor = SystemColors.GrayText, Overflow = ToolStripItemOverflow.AsNeeded };
             _toolbar.Items.Add(new ToolStripSeparator());
             _toolbar.Items.Add(_targetLabel);
-            FormClosed += (o, e) => { foreach (Image image in _toolbarImages) image.Dispose(); };
+            FormClosed += (o, e) =>
+            {
+                foreach (ToolStripButton b in _toolbar.Items.OfType<ToolStripButton>()) if (b.Image != null) b.Image.Dispose();
+            };
             return _toolbar;
         }
 
@@ -61,12 +64,6 @@ namespace MultiPollStudio.UI
             var button = new ToolStripButton(label) { Name = id, AccessibleName = command.Text.Replace("&", ""),
                 AutoToolTip = false, DisplayStyle = id.StartsWith("fc") ? ToolStripItemDisplayStyle.Text : ToolStripItemDisplayStyle.Image,
                 AutoSize = true, Padding = new Padding(3), Tag = command };
-            if (!id.StartsWith("fc"))
-            {
-                Image icon = DrawToolIcon(id);
-                _toolbarImages.Add(icon);
-                button.Image = icon;
-            }
             button.Click += (o, e) => command.PerformClick();
             _toolbar.Items.Add(button);
         }
@@ -132,7 +129,7 @@ namespace MultiPollStudio.UI
         {
             SetContextHelp(false);
             string target = Active == null ? "No active device" : TargetText(Active);
-            var dialog = new Form { Name = "CommandHelp", Text = _commands[id].Text.Replace("&", ""), Size = new Size(560, 270),
+            var dialog = new AppearanceForm { Name = "CommandHelp", Text = _commands[id].Text.Replace("&", ""), Size = new Size(560, 270),
                 StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false, Font = Font };
             var text = new TextBox { Multiline = true, ReadOnly = true, Dock = DockStyle.Fill, ScrollBars = ScrollBars.Vertical,
                 BackColor = SystemColors.Window, Text = _commandHelp[id] + "\r\n\r\nActive target: " + target
@@ -147,11 +144,24 @@ namespace MultiPollStudio.UI
             return base.ProcessCmdKey(ref msg, keyData);
         }
 
-        static Image DrawToolIcon(string id)
+        void RefreshToolIcons(Color ink)
+        {
+            if (_iconInk == ink) return;
+            _iconInk = ink;
+            foreach (ToolStripButton b in _toolbar.Items.OfType<ToolStripButton>())
+            {
+                if (b.Name.StartsWith("fc")) continue;
+                Image previous = b.Image;
+                b.Image = DrawToolIcon(b.Name, ink);
+                if (previous != null) previous.Dispose();
+            }
+        }
+
+        static Image DrawToolIcon(string id, Color ink)
         {
             var image = new Bitmap(20, 20);
             using (Graphics g = Graphics.FromImage(image))
-            using (var pen = new Pen(SystemColors.ControlText, 1.5f))
+            using (var pen = new Pen(ink, 1.5f))
             {
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 switch (id)
@@ -172,7 +182,7 @@ namespace MultiPollStudio.UI
                     case "help": case "context":
                         g.DrawEllipse(pen, 2, 2, 16, 16);
                         using (var font = new Font(FontFamily.GenericSansSerif, 10, FontStyle.Bold))
-                        using (var brush = new SolidBrush(SystemColors.ControlText)) g.DrawString("?", font, brush, 5, 2);
+                        using (var brush = new SolidBrush(ink)) g.DrawString("?", font, brush, 5, 2);
                         if (id == "context") g.DrawLines(pen, new[] { new Point(1, 10), new Point(1, 19), new Point(6, 15), new Point(1, 10) }); break;
                 }
             }

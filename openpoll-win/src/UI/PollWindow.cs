@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace MultiPollStudio.UI
 {
     /// <summary>MDI child: one poll definition shown as (alias, value) column pairs, as in Modbus Poll.</summary>
-    sealed class PollWindow : Form
+    sealed class PollWindow : AppearanceForm
     {
         static int _counter;
 
@@ -26,11 +26,13 @@ namespace MultiPollStudio.UI
         DataLogger _logger;
         bool _painting;
 
+        readonly Label _mapHeading = new Label { Name = "MapHeading", Dock = DockStyle.Top, Visible = false,
+            AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(8, 0, 4, 0) };
         readonly Label _status = new Label { Dock = DockStyle.Top, Height = 36, Padding = new Padding(2, 2, 0, 0), AutoEllipsis = true };
         readonly ToolTip _statusTip = new ToolTip();
         readonly Label _error = new Label
         {
-            Dock = DockStyle.Fill, ForeColor = Color.FromArgb(192, 0, 0), Padding = new Padding(2, 2, 0, 0), AutoEllipsis = true,
+            Dock = DockStyle.Fill, Tag = Ink.Error, Padding = new Padding(2, 2, 0, 0), AutoEllipsis = true,
             Text = "No connection",
         };
         readonly LinkLabel _fix = new LinkLabel { Dock = DockStyle.Right, AutoSize = true, Text = "Why? / Fix…", Padding = new Padding(2, 2, 6, 0), Visible = false };
@@ -83,6 +85,9 @@ namespace MultiPollStudio.UI
             _errorBar.Controls.Add(_fix);
             _fix.LinkClicked += (o, e) => { var h = DiagnoseRequested; if (h != null) h(this); };
             Controls.Add(_errorBar);
+            _mapHeading.Font = new Font(Font, FontStyle.Bold);
+            _mapHeading.Height = Math.Max(28, Font.Height * 2);
+            Controls.Add(_mapHeading);
             Controls.Add(_status);
             PollId = Engine.AddPoll(Doc.Definition, OnResult);
             Rebuild();
@@ -131,6 +136,9 @@ namespace MultiPollStudio.UI
         {
             PollDefinition d = Doc.Definition;
             ViewOptions v = Doc.View;
+            _mapHeading.Text = (d.IsBits ? "Bit map" : "Register map") + "    " +
+                Addressing.Label(d.Function, d.Address, v.PlcAddresses) + " – " +
+                Addressing.Label(d.Function, d.Address + d.Quantity - 1, v.PlcAddresses);
             int rows = v.Rows;
             int pairs = (d.Quantity + rows - 1) / rows;
             _painting = true;
@@ -162,7 +170,7 @@ namespace MultiPollStudio.UI
                     if (offset >= d.Quantity)
                     {
                         cell.ReadOnly = true;
-                        cell.Style.BackColor = SystemColors.Control;
+                        cell.Style.BackColor = InstrumentPalette.Current.Header;
                         continue;
                     }
                     if (c % 2 == 0)
@@ -201,9 +209,54 @@ namespace MultiPollStudio.UI
             return Convert.ToString(Grid[p.X, p.Y].Value);
         }
 
-        static readonly Color AlarmHighBack = Color.FromArgb(255, 205, 205);
-        static readonly Color AlarmWarnBack = Color.FromArgb(255, 236, 179);
-        static readonly Color StaleFore = Color.Gray;
+        protected override void ApplyChrome(InstrumentPalette p)
+        {
+            _mapHeading.Visible = p.Modern;
+            _mapHeading.BackColor = p.Header;
+            _mapHeading.ForeColor = p.Accent;
+            _status.Dock = p.Modern ? DockStyle.Bottom : DockStyle.Top;
+            _status.Padding = p.Modern ? new Padding(8, 3, 4, 0) : new Padding(2, 2, 0, 0);
+            _status.Height = Math.Max(36, _status.Font.Height * 2 + _status.Padding.Top + 2);
+            _status.ForeColor = p.Modern ? p.Muted : p.Text;
+            Grid.BackgroundColor = p.Field;
+            Grid.GridColor = p.Line;
+            Grid.EnableHeadersVisualStyles = p.Native;
+            Grid.DefaultCellStyle.BackColor = p.Field;
+            Grid.DefaultCellStyle.ForeColor = p.Native ? SystemColors.WindowText : p.Text;
+            Grid.DefaultCellStyle.SelectionBackColor = p.Selected;
+            Grid.DefaultCellStyle.SelectionForeColor = p.SelectedText;
+            Grid.AlternatingRowsDefaultCellStyle.BackColor = p.Stripe;
+            foreach (var hdr in new[] { Grid.RowHeadersDefaultCellStyle, Grid.ColumnHeadersDefaultCellStyle })
+            {
+                hdr.BackColor = p.Header;
+                hdr.ForeColor = p.Text;
+                hdr.SelectionBackColor = p.Selected;
+                hdr.SelectionForeColor = p.SelectedText;
+            }
+            if (Grid.ColumnCount == 0) return;
+            foreach (var pair in Alarms)
+                if (pair.Value != AlarmLevel.None)
+                {
+                    var pt = CellOf(pair.Key);
+                    Grid[pt.X, pt.Y].Style.BackColor = AlarmBack(pair.Value, p);
+                }
+            if (Stale && Values != null)
+                for (int i = 0; i < Math.Min(Values.Length, Doc.Definition.Quantity); i++)
+                {
+                    var pt = CellOf(i);
+                    Grid[pt.X, pt.Y].Style.ForeColor = p.Muted;
+                }
+            for (int off = Doc.Definition.Quantity; off < Grid.ColumnCount / 2 * Grid.RowCount; off++)
+            {
+                var pt = CellOf(off);
+                Grid[pt.X, pt.Y].Style.BackColor = Grid[pt.X - 1, pt.Y].Style.BackColor = p.Header;
+            }
+        }
+
+        static Color AlarmBack(AlarmLevel a, InstrumentPalette p)
+        {
+            return a == AlarmLevel.HighHigh || a == AlarmLevel.LowLow ? p.Alarm : a != AlarmLevel.None ? p.AlarmWarning : Color.Empty;
+        }
 
         /// <summary>Alarm state per offset, carried between polls for deadband evaluation.</summary>
         public readonly Dictionary<int, AlarmLevel> Alarms = new Dictionary<int, AlarmLevel>();
@@ -256,9 +309,9 @@ namespace MultiPollStudio.UI
                 cell.Value = text;
                 AlarmLevel a;
                 Alarms.TryGetValue(kv.Key, out a);
-                cell.Style.BackColor = a == AlarmLevel.HighHigh || a == AlarmLevel.LowLow ? AlarmHighBack
-                                       : a != AlarmLevel.None ? AlarmWarnBack : Color.Empty;
-                cell.Style.ForeColor = Stale ? StaleFore : Color.Empty;
+                var palette = InstrumentPalette.Current;
+                cell.Style.BackColor = AlarmBack(a, palette);
+                cell.Style.ForeColor = Stale ? palette.Muted : Color.Empty;
                 cell.ToolTipText = a != AlarmLevel.None ? a.Code() + " alarm" : Stale ? "Stale: last good value, latest poll failed" : "";
             }
             _painting = false;
@@ -917,6 +970,7 @@ namespace MultiPollStudio.UI
             StopLog();
             Engine.RemovePoll(PollId);
             _statusTip.Dispose();
+            _mapHeading.Font.Dispose();
             base.OnFormClosed(e);
         }
 

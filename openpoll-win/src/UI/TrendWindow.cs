@@ -13,7 +13,7 @@ namespace MultiPollStudio.UI
     /// <summary>Real-time trend of up to 12 values from any poll windows. Each point is timestamped when the result is
     /// applied; failed polls leave a gap (empty point) so lost communication is visible instead of a flat line.
     /// The history is a bounded ring per series. Uses the charting assembly that ships with .NET Framework.</summary>
-    sealed class TrendWindow : Form
+    sealed class TrendWindow : AppearanceForm
     {
         public const int MaxSeries = 12;
 
@@ -60,6 +60,18 @@ namespace MultiPollStudio.UI
         }
 
         public int Count { get { return _pens.Count; } }
+        protected override void ApplyChrome(InstrumentPalette p)
+        {
+            _chart.BackColor = _area.BackColor = p.Field;
+            foreach (var axis in new[] { _area.AxisX, _area.AxisY })
+            {
+                axis.LabelStyle.ForeColor = axis.LineColor = axis.MajorTickMark.LineColor = p.Text;
+                axis.MajorGrid.LineColor = p.Native ? Color.Gainsboro : p.Line;
+            }
+            foreach (Legend legend in _chart.Legends) { legend.ForeColor = p.Text; legend.BackColor = p.Field; }
+            _chart.Palette = p.Dark ? ChartColorPalette.Bright : ChartColorPalette.BrightPastel;
+        }
+
         public int PointCount(int i) { return _pens[i].Series.Points.Count; }
 
         /// <summary>Add pens for offsets of a window; duplicates are ignored. Returns how many were added.</summary>
