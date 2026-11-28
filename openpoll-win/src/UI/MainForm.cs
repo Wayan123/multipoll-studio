@@ -9,7 +9,7 @@ using Microsoft.Win32;
 
 namespace MultiPollStudio.UI
 {
-    sealed class TrafficWindow : Form
+    sealed class TrafficWindow : AppearanceForm
     {
         const int Limit = 5000;
         readonly ListBox _list = new ListBox { Dock = DockStyle.Fill, SelectionMode = SelectionMode.MultiExtended, IntegralHeight = false, HorizontalScrollbar = true };
@@ -77,7 +77,7 @@ namespace MultiPollStudio.UI
         }
     }
 
-    sealed class ErrorCountersDialog : Form
+    sealed class ErrorCountersDialog : AppearanceForm
     {
         public ErrorCountersDialog(PollStats st)
         {
@@ -95,7 +95,7 @@ namespace MultiPollStudio.UI
         }
     }
 
-    sealed partial class MainForm : Form
+    sealed partial class MainForm : AppearanceForm
     {
         public const string DocFilter = "MultiPoll Studio document (*.mpoll)|*.mpoll|All files (*.*)|*.*";
         const string WorkspaceFilter = "MultiPoll Studio workspace (*.mpollw)|*.mpollw";
@@ -104,7 +104,8 @@ namespace MultiPollStudio.UI
         public readonly PollEngine Engine = new PollEngine();
         public ConnectionSettings ConnSettings;
         public readonly TrafficWindow TrafficWin = new TrafficWindow();
-        public readonly TrendWindow TrendWin = new TrendWindow();
+        TrendWindow _trendWin;
+        public TrendWindow TrendWin { get { return _trendWin ?? (_trendWin = new TrendWindow { Owner = this }); } }
         public readonly InterpretDialog InterpretWin = new InterpretDialog();
         readonly ToolStripStatusLabel _protect = new ToolStripStatusLabel("") { BorderSides = ToolStripStatusLabelBorderSides.Left };
         readonly ToolStripStatusLabel _hint = new ToolStripStatusLabel("For Help, press F1.") { Spring = true, TextAlign = ContentAlignment.MiddleLeft };
@@ -122,6 +123,9 @@ namespace MultiPollStudio.UI
             Size = new Size(1100, 700);
             StartPosition = FormStartPosition.CenterScreen;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            string theme = RegGetString("Theme");
+            _theme = theme == "Dark" || theme == "White" ? theme : "System";
+            _layout = RegGetString("Layout") == "Modern" ? "Modern" : "Classic";
             ConnSettings = LoadConnSettings();
             Engine.OnTraffic = (d, b) => UiPost(() => TrafficWin.Add(d, b));
             Engine.OnConnection = (up, text) => UiPost(() => ConnectionChanged(up, text));
@@ -131,15 +135,16 @@ namespace MultiPollStudio.UI
             _statusBar.Items.Add(_hint);
             _statusBar.Items.Add(_protect);
             _statusBar.Items.Add(_conn);
+            BuildNavigator();
             Controls.Add(_statusBar);
             MainMenuStrip = BuildMenu();
             Controls.Add(BuildToolbar());
             Controls.Add(MainMenuStrip);
             MdiChildActivate += (o, e) => SyncMenu();
             TrafficWin.Owner = this;
-            TrendWin.Owner = this;
             InterpretWin.Owner = this;
             InterpretWin.Apply += (w, off, f) => w.SetCellFormat(off, f);
+            ResolveAppearance();
             SyncProtection();
         }
 
@@ -316,6 +321,9 @@ namespace MultiPollStudio.UI
             _logOffItem = WItem(monitor, "Logging &Off", w => w.StopLog(), Keys.Alt | Keys.O);
 
             var view = new ToolStripMenuItem("&View");
+            AppearanceMenu(view, "&Theme", "Theme", new[] { "System", "White", "Dark" });
+            AppearanceMenu(view, "&Design", "Layout", new[] { "Classic", "Modern" });
+            Sep(view);
             var toolbarItem = Item(view, "&Toolbar", () => { _toolbar.Visible = !_toolbar.Visible; });
             toolbarItem.Checked = true;
             view.DropDownOpening += (o, e) => toolbarItem.Checked = _toolbar.Visible;
@@ -356,6 +364,7 @@ namespace MultiPollStudio.UI
                 _logItem.Enabled = !w.Logging;
                 _logOffItem.Enabled = w.Logging;
             }
+            SyncNavigator();
             SyncToolbar();
         }
 
@@ -368,16 +377,17 @@ namespace MultiPollStudio.UI
         PollWindow AddWindow(PollWindow w)
         {
             w.MdiParent = this;
+            TrackWindow(w);
             w.StateChanged += SyncMenu;
             w.ConfirmWrite = (owner, text) => !Confirm.Enabled || Confirm.Ask(owner, text);
-            w.ResultApplied += (win, r) => { TrendWin.OnResult(win, r); InterpretWin.WindowUpdated(win); };
+            w.ResultApplied += (win, r) => { if (_trendWin != null) _trendWin.OnResult(win, r); InterpretWin.WindowUpdated(win); };
             w.InterpretRequested += ShowInterpret;
             w.DiagnoseRequested += Diagnose;
             w.SettingsRequested += OpenDeviceSettings;
             w.Grid.SelectionChanged += (o, e) => InterpretWin.WindowUpdated(w);
             w.TrendRequested += AddToTrend;
             w.AlarmRaised += (win, ev) => _hint.Text = ev.TimestampUtc.ToLocalTime().ToString("HH:mm:ss") + "  " + win.DisplayTitle.TrimEnd(' ', '*') + ": " + ev.Describe();
-            w.FormClosed += (o, e) => { TrendWin.RemoveWindow(w); InterpretWin.Forget(w); ReleaseUnusedEngines(); };
+            w.FormClosed += (o, e) => { if (_trendWin != null) _trendWin.RemoveWindow(w); InterpretWin.Forget(w); ReleaseUnusedEngines(); };
             if (w.Doc.Connection != null) w.Rebind(EngineFor(w.Doc.Connection, true));
             w.Show();
             return w;
@@ -620,7 +630,8 @@ namespace MultiPollStudio.UI
         void SyncProtection()
         {
             _protect.Text = Engine.WriteProtected ? "WRITE PROTECTED" : Confirm.Enabled ? "Writes: confirm" : "Writes: enabled";
-            _protect.ForeColor = Engine.WriteProtected ? Color.FromArgb(0, 110, 0) : Confirm.Enabled ? SystemColors.ControlText : Color.FromArgb(170, 0, 0);
+            var p = InstrumentPalette.Current;
+            _protect.ForeColor = Engine.WriteProtected ? p.Success : Confirm.Enabled ? p.Text : p.Error;
             if (_protectItem != null) _protectItem.Checked = Engine.WriteProtected;
             if (_confirmItem != null) _confirmItem.Checked = Confirm.Enabled;
             SyncToolbar();

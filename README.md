@@ -13,6 +13,44 @@ Open-source Modbus master for testing and commissioning RS-485 / Modbus TCP devi
 | `re/` | `REPORT.md` and `tools/`: notes from a static study of a commercial Modbus master, used as a behaviour reference. The studied files themselves are not part of this repository. |
 | `outputs/` | Research briefs that chose the roadmap (sources cited inside). |
 
+## Appearance
+
+Theme and design are independent preferences. **System** follows the operating system; **White** and **Dark** override it. **Classic** keeps the existing workspace. Choose **Modern** for the new layout without changing the connection or poll configuration. The initial setting is **System + Classic**. On Android, open **Tampilan** to change either preference.
+
+These options are in the current source, not in the older Windows release linked below.
+
+### Compare layouts and themes
+
+On desktop, use **View → Design** and **View → Theme**. Compare across a row to see the layout change at the same brightness; compare down a column to see the theme change without moving the controls. System has no separate palette: its appearance depends on the OS.
+
+**Linux (Qt).** Both polling windows are connected to a local test server, not physical instruments. Modern adds the poll controls on the left and request/error counts beneath each table.
+
+| Theme | Classic | Modern |
+|---|---|---|
+| White | ![Linux Classic in white](assets/appearance/linux-classic-white.png) | ![Linux Modern in white](assets/appearance/linux-modern-white.png) |
+| Dark | ![Linux Classic in dark](assets/appearance/linux-classic-dark.png) | ![Linux Modern in dark](assets/appearance/linux-modern-dark.png) |
+
+<details>
+<summary>Windows edition (WinForms): compare the same four combinations</summary>
+
+Modern adds a navigator for open polling windows and a register-map heading. These offline captures were taken under Mono; native Windows title bars may differ.
+
+| Theme | Classic | Modern |
+|---|---|---|
+| White | ![WinForms Classic in white](assets/appearance/windows-classic-white.png) | ![WinForms Modern in white](assets/appearance/windows-modern-white.png) |
+| Dark | ![WinForms Classic in dark](assets/appearance/windows-classic-dark.png) | ![WinForms Modern in dark](assets/appearance/windows-modern-dark.png) |
+
+</details>
+
+<details>
+<summary>Android: bottom navigation in Classic vs. top tabs in Modern</summary>
+
+| Classic · White | Modern · Dark |
+|---|---|
+| <img src="assets/appearance/android-classic-white.png" width="220" alt="Android Classic with bottom navigation"> | <img src="assets/appearance/android-modern-dark.png" width="220" alt="Android Modern with tabs at the top"> |
+
+</details>
+
 ## Download for Windows
 
 [Download MultiPoll Studio v0.5.1](https://github.com/Wayan123/multipoll-studio/releases/tag/v0.5.1).

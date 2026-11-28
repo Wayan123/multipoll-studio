@@ -128,7 +128,7 @@ namespace MultiPollStudio.UI
 
     // --- Connection ----------------------------------------------------------------
 
-    sealed class ConnectionDialog : Form
+    sealed class ConnectionDialog : AppearanceForm
     {
         readonly ComboBox _kind, _port, _baud, _databits, _parity, _stopbits;
         readonly RadioButton _rtu, _ascii;
@@ -238,7 +238,7 @@ namespace MultiPollStudio.UI
 
     // --- Read/Write definition ----------------------------------------------------------
 
-    sealed class DefinitionDialog : Form
+    sealed class DefinitionDialog : AppearanceForm
     {
         readonly NumericUpDown _slave, _address, _quantity, _scan;
         readonly ComboBox _function, _display, _rows;
@@ -318,7 +318,7 @@ namespace MultiPollStudio.UI
     // --- Write functions -------------------------------------------------------------------
 
     /// <summary>Base: slave/address, Send, result line, close on success.</summary>
-    abstract class WriteDialog : Form
+    abstract class WriteDialog : AppearanceForm
     {
         protected readonly PollEngine Engine;
         protected readonly bool Plc;
@@ -624,7 +624,7 @@ namespace MultiPollStudio.UI
 
     // --- Logging ------------------------------------------------------------------------------
 
-    sealed class LogDialog : Form
+    sealed class LogDialog : AppearanceForm
     {
         readonly TextBox _path = new TextBox { Text = "logfile.csv", Width = 260 };
         readonly CheckBox _each = new CheckBox { Text = "Each Read", AutoSize = true, Checked = true };
@@ -689,7 +689,7 @@ namespace MultiPollStudio.UI
 
     // --- Test Center ------------------------------------------------------------------------------
 
-    sealed class TestCenterDialog : Form
+    sealed class TestCenterDialog : AppearanceForm
     {
         readonly PollEngine _engine;
         readonly ComboBox _input = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown, Dock = DockStyle.Fill };
@@ -808,7 +808,7 @@ namespace MultiPollStudio.UI
 
     // --- Tag / scaling / alarms ------------------------------------------------------------------
 
-    sealed class TagDialog : Form
+    sealed class TagDialog : AppearanceForm
     {
         readonly TextBox _name = new TextBox { Width = 200 };
         readonly TextBox _scale = new TextBox { Width = 100, Text = "1" };
@@ -880,7 +880,7 @@ namespace MultiPollStudio.UI
 
     // --- Unit-ID scan and device identification ---------------------------------------------------------
 
-    sealed class ScanDialog : Form
+    sealed class ScanDialog : AppearanceForm
     {
         readonly PollEngine _engine;
         readonly NumericUpDown _from = Ui.Num(1, 247, 1, 60), _to = Ui.Num(1, 247, 247, 60);
@@ -900,7 +900,7 @@ namespace MultiPollStudio.UI
             Text = "Unit-ID Scan (read-only)";
             var warning = new Label
             {
-                AutoSize = true, MaximumSize = new Size(440, 0), ForeColor = Color.FromArgb(160, 60, 0),
+                AutoSize = true, MaximumSize = new Size(440, 0), Tag = Ink.Warning,
                 Text = "Active scanning sends one read to every ID in the range. On a running plant only scan with permission, " +
                        "preferably during planned downtime (NIST SP 800-82r3). The scan never writes. Silence does not prove an " +
                        "ID is free: a wrong baud rate, parity or wiring also produces silence.",
@@ -970,7 +970,7 @@ namespace MultiPollStudio.UI
     }
 
     /// <summary>Type × byte order picker; the info line shows the register count and order notes for the choice.</summary>
-    sealed class FormatDialog : Form
+    sealed class FormatDialog : AppearanceForm
     {
         readonly ComboBox _type = Ui.Combo(DisplayFormat.TypeLabels, 0, width: 210);
         readonly ComboBox _order = Ui.Combo(DisplayFormat.OrderLabels, 0, width: 210);
@@ -1031,7 +1031,7 @@ namespace MultiPollStudio.UI
 
     /// <summary>Shows the registers at the selection decoded as every type and byte order side by side, so an unknown
     /// device's layout can be found by recognising the plausible value. Double-click a row to use that format.</summary>
-    sealed class InterpretDialog : Form
+    sealed class InterpretDialog : AppearanceForm
     {
         readonly Label _source = new Label { Dock = DockStyle.Top, Height = 40, Padding = new Padding(8, 6, 8, 0), AutoEllipsis = true };
         readonly ListView _list = new ListView
@@ -1158,7 +1158,7 @@ namespace MultiPollStudio.UI
         /// <summary>Returns the entered text, or null when cancelled.</summary>
         public static string Show(IWin32Window owner, string title, string prompt, string value)
         {
-            using (var f = new Form { Text = title })
+            using (var f = new AppearanceForm { Text = title })
             {
                 var box = new TextBox { Text = value, Width = 220 };
                 var ok = Ui.Button("OK", null);

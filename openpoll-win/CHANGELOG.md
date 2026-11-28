@@ -1,5 +1,9 @@
 # Changelog — MultiPoll Studio for Windows
 
+## Unreleased
+
+- **View → Design:** Classic retains the existing MDI workspace. Modern adds a polling-window navigator and register headings. **View → Theme:** System, White, and Dark apply independently of the layout. Both settings are saved locally.
+
 ## 0.5.1 — 2026-10-30
 
 - Rename generated polling windows to `Poll N`; reorganize menus around Poll, Write and Monitor, and label

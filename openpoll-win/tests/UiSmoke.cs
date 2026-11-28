@@ -54,7 +54,14 @@ namespace MultiPollStudio.Tests
             Application.DoEvents();
             using (var bmp = new Bitmap(f.Width, f.Height))
             {
-                f.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
+                // Mono DrawToBitmap recurses into zero-sized MDI controls. Screen capture is opt-in
+                // and intended only for the isolated virtual display used by the appearance smoke.
+                if (Environment.GetEnvironmentVariable("MULTIPOLL_ISOLATED_DISPLAY") == "1")
+                {
+                    using (var g = Graphics.FromImage(bmp))
+                        g.CopyFromScreen(f.Left, f.Top, 0, 0, bmp.Size);
+                }
+                else f.DrawToBitmap(bmp, new Rectangle(0, 0, bmp.Width, bmp.Height));
                 bmp.Save(Path.Combine(_outDir, file), ImageFormat.Png);
             }
         }
@@ -64,7 +71,8 @@ namespace MultiPollStudio.Tests
         {
             bool devices = args.Length > 0 && args[0] == "devices";
             bool toolbar = args.Length > 0 && args[0] == "toolbar";
-            if (devices || toolbar) args = args.Skip(1).ToArray();
+            bool appearance = args.Length > 0 && args[0] == "appearance";
+            if (devices || toolbar || appearance) args = args.Skip(1).ToArray();
             string host = args.Length > 0 ? args[0] : "127.0.0.1";
             int port = args.Length > 1 ? int.Parse(args[1]) : 5020;
             _outDir = args.Length > 2 ? args[2] : Path.GetTempPath();
@@ -91,7 +99,8 @@ namespace MultiPollStudio.Tests
             {
                 try
                 {
-                    if (toolbar) await Toolbar(main, host, port);
+                    if (appearance) await Appearance(main);
+                    else if (toolbar) await Toolbar(main, host, port);
                     else if (devices) await Devices(main, host, port);
                     else if (host.StartsWith("COM", StringComparison.OrdinalIgnoreCase)) await RunSerial(main, host, port);
                     else await Run(main, host, port);

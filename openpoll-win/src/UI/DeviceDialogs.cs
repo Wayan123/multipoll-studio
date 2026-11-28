@@ -12,11 +12,11 @@ namespace MultiPollStudio.UI
 {
     /// <summary>"Why? / Fix…" on a window's error line: likely causes, manual checks and one-click fixes for the last
     /// failure. Fixes change only MultiPoll Studio settings or send reads; they never write to the device.</summary>
-    sealed class DiagnoseDialog : Form
+    sealed class DiagnoseDialog : AppearanceForm
     {
         readonly TextBox _text = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, BackColor = SystemColors.Window };
         readonly FlowLayoutPanel _fixes = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(6) };
-        readonly Label _result = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 40, Padding = new Padding(8, 4, 8, 4), ForeColor = Color.FromArgb(0, 90, 0) };
+        readonly Label _result = new Label { Dock = DockStyle.Bottom, AutoSize = false, Height = 40, Padding = new Padding(8, 4, 8, 4), Tag = Ink.Success };
         public readonly List<Advice> Advice;
         /// <summary>Runs a fix; returns a one-line outcome shown in the dialog.</summary>
         readonly Func<Advice, Task<string>> _run;
@@ -64,17 +64,17 @@ namespace MultiPollStudio.UI
         public async Task RunFix(Advice a, Button b = null)
         {
             if (b != null) b.Enabled = false;
-            _result.ForeColor = SystemColors.ControlText;
+            InstrumentPalette.SetInk(_result, Ink.Normal);
             _result.Text = "Running: " + a.FixLabel + " …";
             try
             {
                 string r = await _run(a);
-                _result.ForeColor = Color.FromArgb(0, 110, 0);
+                InstrumentPalette.SetInk(_result, Ink.Success);
                 _result.Text = r;
             }
             catch (Exception ex)
             {
-                _result.ForeColor = Color.FromArgb(170, 0, 0);
+                InstrumentPalette.SetInk(_result, Ink.Error);
                 _result.Text = Ui.Describe(ex);
             }
             finally
@@ -86,7 +86,7 @@ namespace MultiPollStudio.UI
 
     /// <summary>Find a serial device whose baud, parity and ID are unknown (read-only). Stops the connection that owns
     /// the port while it runs; "Use" applies the found settings to that connection.</summary>
-    sealed class FindDeviceDialog : Form
+    sealed class FindDeviceDialog : AppearanceForm
     {
         readonly ComboBox _port;
         readonly CheckedListBox _bauds = new CheckedListBox { Width = 120, Height = 150, CheckOnClick = true, IntegralHeight = false };
@@ -99,7 +99,7 @@ namespace MultiPollStudio.UI
         readonly CheckBox _stopFirst = new CheckBox { Text = "Stop at the first device", AutoSize = true, Checked = true };
         readonly ListBox _results = new ListBox { Width = 460, Height = 140, IntegralHeight = false };
         readonly Label _progress = new Label { AutoSize = true, MaximumSize = new Size(460, 0) };
-        readonly Label _estimate = new Label { AutoSize = true, ForeColor = SystemColors.GrayText };
+        readonly Label _estimate = new Label { AutoSize = true, Tag = Ink.Muted };
         readonly Button _start, _use;
         readonly ConnectionSettings _base;
         CancellationTokenSource _cts;
@@ -130,7 +130,7 @@ namespace MultiPollStudio.UI
             CancelButton = close;
             var note = new Label
             {
-                AutoSize = true, MaximumSize = new Size(460, 0), ForeColor = Color.FromArgb(160, 60, 0),
+                AutoSize = true, MaximumSize = new Size(460, 0), Tag = Ink.Warning,
                 Text = "Sends single reads only. Connect one device while searching: two unknown devices on one bus answer at the same time. " +
                        "The port is released from its connection while the search runs.",
             };
@@ -278,11 +278,11 @@ namespace MultiPollStudio.UI
     }
 
     /// <summary>Connection for one window (own COM port or TCP host), or the main connection.</summary>
-    sealed class WindowConnectionDialog : Form
+    sealed class WindowConnectionDialog : AppearanceForm
     {
         readonly RadioButton _main = new RadioButton { Text = "Use the main connection (Connection → Connect)", AutoSize = true };
         readonly RadioButton _own = new RadioButton { Text = "Use its own connection:", AutoSize = true };
-        readonly Label _ownText = new Label { AutoSize = true, ForeColor = SystemColors.GrayText };
+        readonly Label _ownText = new Label { AutoSize = true, Tag = Ink.Muted };
         ConnectionSettings _settings;
         public ConnectionSettings Result;
 
@@ -314,7 +314,7 @@ namespace MultiPollStudio.UI
     }
 
     /// <summary>Add a known device: pick a profile, slave ID and connection; opens one poll window per register block.</summary>
-    sealed class AddDeviceDialog : Form
+    sealed class AddDeviceDialog : AppearanceForm
     {
         readonly ListBox _list = new ListBox { Width = 300, Height = 260, IntegralHeight = false };
         readonly TextBox _info = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Width = 380, Height = 260, BackColor = SystemColors.Window };
@@ -343,10 +343,10 @@ namespace MultiPollStudio.UI
             row.Controls.Add(_list, 0, 0);
             row.Controls.Add(_info, 1, 0);
             var controls = new List<Control> { row, Ui.Form("Slave ID:", _slave, null, _applyLine, null, _settings),
-                new Label { AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(680, 0),
+                new Label { AutoSize = true, Tag = Ink.Muted, MaximumSize = new Size(680, 0),
                             Text = "Own profiles: put *.json files in " + MultiPollStudio.Profiles.UserFolder() + " (same format as the built-in ones, see README)." } };
             if (errors.Count > 0)
-                controls.Add(new Label { AutoSize = true, ForeColor = Color.FromArgb(170, 0, 0), MaximumSize = new Size(680, 0), Text = "Skipped: " + string.Join("; ", errors.Take(3)) });
+                controls.Add(new Label { AutoSize = true, Tag = Ink.Error, MaximumSize = new Size(680, 0), Text = "Skipped: " + string.Join("; ", errors.Take(3)) });
             Ui.Stack(this, controls.ToArray(), ok, cancel);
             if (_list.Items.Count > 0) _list.SelectedIndex = 0;
         }
@@ -377,7 +377,7 @@ namespace MultiPollStudio.UI
     /// sets them with one click (the user never types a register or function code). Each write goes through write
     /// protection, confirmation and the audit log; serial settings that the device takes over after a restart are
     /// applied to the connection and verified by reading the device back at the new settings.</summary>
-    sealed class DeviceSettingsDialog : Form
+    sealed class DeviceSettingsDialog : AppearanceForm
     {
         sealed class Row
         {
@@ -434,7 +434,7 @@ namespace MultiPollStudio.UI
             if (p.Recovery != null) actions.Controls.Add(Ui.Button("&Find forgotten ID…", async (o, e) => await RecoverAsync()));
             var notes = new Label
             {
-                AutoSize = true, MaximumSize = new Size(560, 0), ForeColor = SystemColors.GrayText,
+                AutoSize = true, MaximumSize = new Size(560, 0), Tag = Ink.Muted,
                 Text = (p.BeforeWrite.Length > 0 ? "Before changing settings: " + p.BeforeWrite + "\n" : "")
                        + (p.Settings.Any(s => !s.Verified) || p.Actions.Any(a => !a.Verified) ? "* not verified in the manufacturer manual.\n" : "")
                        + "Every change is confirmed, recorded in the write audit log and refused while write protection is on.",
