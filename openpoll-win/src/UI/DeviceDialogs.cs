@@ -51,7 +51,7 @@ namespace MultiPollStudio.UI
                 _fixes.Controls.Add(b);
             }
             if (_fixes.Controls.Count == 0) _fixes.Controls.Add(new Label { AutoSize = true, Text = "No automatic fix for this error; follow the checks above." });
-            var close = Ui.Button("Close", (o, e) => Close());
+            var close = Ui.Button(Lang.Text("Close", "Tutup"), (o, e) => Close());
             _fixes.Controls.Add(close);
             CancelButton = close;
             Controls.Add(_text);
@@ -65,7 +65,7 @@ namespace MultiPollStudio.UI
         {
             if (b != null) b.Enabled = false;
             InstrumentPalette.SetInk(_result, Ink.Normal);
-            _result.Text = "Running: " + a.FixLabel + " …";
+            _result.Text = Lang.Text("Running: ", "Berjalan: ") + a.FixLabel + " …";
             try
             {
                 string r = await _run(a);
@@ -90,13 +90,13 @@ namespace MultiPollStudio.UI
     {
         readonly ComboBox _port;
         readonly CheckedListBox _bauds = new CheckedListBox { Width = 120, Height = 150, CheckOnClick = true, IntegralHeight = false };
-        readonly CheckBox _pN = new CheckBox { Text = "None", Checked = true, AutoSize = true }, _pE = new CheckBox { Text = "Even", Checked = true, AutoSize = true },
-                          _pO = new CheckBox { Text = "Odd", Checked = true, AutoSize = true }, _stop2 = new CheckBox { Text = "also 8N2", AutoSize = true };
+        readonly CheckBox _pN = new CheckBox { Text = Lang.Text("None", "Tidak ada"), Checked = true, AutoSize = true }, _pE = new CheckBox { Text = Lang.Text("Even", "Genap"), Checked = true, AutoSize = true },
+                          _pO = new CheckBox { Text = Lang.Text("Odd", "Ganjil"), Checked = true, AutoSize = true }, _stop2 = new CheckBox { Text = "also 8N2", AutoSize = true };
         readonly NumericUpDown _from = Ui.Num(1, 255, 1, 60), _to = Ui.Num(1, 255, 247, 60), _addr = Ui.Num(0, 65535, 0, 80), _timeout = Ui.Num(0, 5000, 0, 70);
         readonly ComboBox _fc = Ui.Combo(new object[] { "03 Holding register", "04 Input register" }, width: 160);
-        readonly RadioButton _quick = new RadioButton { Text = "Quick: IDs 1, 2, 3, 247, 254 at each setting", AutoSize = true, Checked = true };
-        readonly RadioButton _full = new RadioButton { Text = "Full: every ID in the range", AutoSize = true };
-        readonly CheckBox _stopFirst = new CheckBox { Text = "Stop at the first device", AutoSize = true, Checked = true };
+        readonly RadioButton _quick = new RadioButton { Text = Lang.Text("Quick: IDs 1, 2, 3, 247, 254 at each setting", "Cepat: ID 1, 2, 3, 247, 254 pada setiap pengaturan"), AutoSize = true, Checked = true };
+        readonly RadioButton _full = new RadioButton { Text = Lang.Text("Full: every ID in the range", "Penuh: setiap ID dalam jangkauan"), AutoSize = true };
+        readonly CheckBox _stopFirst = new CheckBox { Text = Lang.Text("Stop at the first device", "Berhenti di perangkat pertama"), AutoSize = true, Checked = true };
         readonly ListBox _results = new ListBox { Width = 460, Height = 140, IntegralHeight = false };
         readonly Label _progress = new Label { AutoSize = true, MaximumSize = new Size(460, 0) };
         readonly Label _estimate = new Label { AutoSize = true, Tag = Ink.Muted };
@@ -114,7 +114,7 @@ namespace MultiPollStudio.UI
 
         public FindDeviceDialog(ConnectionSettings current)
         {
-            Text = "Find Device (baud / parity / ID, read-only)";
+            Text = Lang.Text("Find Device (baud / parity / ID, read-only)", "Cari Perangkat (baud / parity / ID, baca-saja)");
             _base = current.Clone();
             if (_base.Kind != ConnectionKind.SerialOverTcp) _base.Kind = ConnectionKind.Serial; // RTU over TCP: simulator/gateway tests
             var ports = SerialPort.GetPortNames().OrderBy(p => p.Length).ThenBy(p => p).Cast<object>().ToList();
@@ -122,21 +122,21 @@ namespace MultiPollStudio.UI
             if (current.Kind == ConnectionKind.Serial) _port.Text = current.Port;
             foreach (int b in new[] { 1200, 2400, 4800, 9600, 14400, 19200, 38400, 57600, 115200 })
                 _bauds.Items.Add(b, LineSearchOptions.CommonBauds.Contains(b));
-            _start = Ui.Button("&Start", (o, e) => StartOrStop());
-            _use = Ui.Button("&Use selected", (o, e) => UseSelected());
+            _start = Ui.Button(Lang.Text("&Start", "&Mulai"), (o, e) => StartOrStop());
+            _use = Ui.Button(Lang.Text("&Use selected", "&Gunakan pilihan"), (o, e) => UseSelected());
             _use.Enabled = false;
-            var close = Ui.Button("Close", null);
+            var close = Ui.Button(Lang.Text("Close", "Tutup"), null);
             close.DialogResult = DialogResult.Cancel;
             CancelButton = close;
             var note = new Label
             {
                 AutoSize = true, MaximumSize = new Size(460, 0), Tag = Ink.Warning,
-                Text = "Sends single reads only. Connect one device while searching: two unknown devices on one bus answer at the same time. " +
+                Text = Lang.Text("Sends single reads only. Connect one device while searching: two unknown devices on one bus answer at the same time. ", "Kirim baca tunggal saja. Hubungkan satu perangkat saat mencari: dua perangkat tak dikenal pada satu jawaban bus pada saat yang sama. ") +
                        "The port is released from its connection while the search runs.",
             };
             var parities = Ui.Row(_pN, _pE, _pO, _stop2);
-            var form = Ui.Form("Port:", _port, "Baud rates:", _bauds, "Parity:", parities, "From ID:", _from, "To ID:", _to, null, _quick, null, _full,
-                               "Read:", _fc, "Register (base 0):", _addr, "Probe timeout [ms] (0 = auto):", _timeout, null, _stopFirst, null, _estimate);
+            var form = Ui.Form("Port:", _port, Lang.Text("Baud rates:", "Laju Baud:"), _bauds, Lang.Text("Parity:", "Paritas:"), parities, Lang.Text("From ID:", "Dari ID:"), _from, Lang.Text("To ID:", "Untuk ID:"), _to, null, _quick, null, _full,
+                               Lang.Text("Read:", "Baca:"), _fc, "Register (base 0):", _addr, "Probe timeout [ms] (0 = auto):", _timeout, null, _stopFirst, null, _estimate);
             Ui.Stack(this, new Control[] { note, form, _progress, _results }, _start, _use, close);
             foreach (Control c in new Control[] { _pN, _pE, _pO, _stop2, _quick, _full }) ((ButtonBase)c).Click += (o, e) => UpdateEstimate();
             _bauds.ItemCheck += (o, e) => BeginInvoke((Action)UpdateEstimate);
@@ -166,7 +166,7 @@ namespace MultiPollStudio.UI
         void UpdateEstimate()
         {
             LineSearchOptions o = Options();
-            if (o.Bauds.Length == 0 || o.Parities.Length == 0 || o.FromId > o.ToId) { _estimate.Text = "Select at least one baud rate and parity."; return; }
+            if (o.Bauds.Length == 0 || o.Parities.Length == 0 || o.FromId > o.ToId) { _estimate.Text = Lang.Text("Select at least one baud rate and parity.", "Pilih setidaknya satu laju baud dan satu paritas."); return; }
             TimeSpan t = LineSearch.Estimate(o);
             _estimate.Text = LineSearch.Settings(o).Count + " line settings × " + LineSearch.Ids(o).Count + " IDs; at most "
                              + (t.TotalMinutes >= 1 ? t.TotalMinutes.ToString("0.#") + " min" : t.TotalSeconds.ToString("0") + " s") + " if nothing answers";
@@ -195,14 +195,14 @@ namespace MultiPollStudio.UI
         async Task Search()
         {
             LineSearchOptions o = Options();
-            if (o.Bauds.Length == 0 || o.Parities.Length == 0) { Ui.Error(this, new FormatException("Select at least one baud rate and parity")); return; }
+            if (o.Bauds.Length == 0 || o.Parities.Length == 0) { Ui.Error(this, new FormatException(Lang.Text("Select at least one baud rate and parity", "Pilih setidaknya satu laju baud dan satu paritas"))); return; }
             string port = _port.Text.Trim();
             if (!ReleasePort(port)) return;
             ConnectionSettings s = _base.Clone();
             s.Port = port;
             _cts = new CancellationTokenSource();
             CancellationToken token = _cts.Token;
-            _start.Text = "&Stop";
+            _start.Text = Lang.Text("&Stop", "&Berhenti");
             _results.Items.Clear();
             Hits.Clear();
             List<DeviceProfile> profiles = Profiles.Where(p => p.IdentifyFunction != 0).ToList();
@@ -225,7 +225,7 @@ namespace MultiPollStudio.UI
             finally
             {
                 _cts = null;
-                if (!IsDisposed) _start.Text = "&Start";
+                if (!IsDisposed) _start.Text = Lang.Text("&Start", "&Mulai");
                 RestorePort(port);
             }
         }
@@ -280,18 +280,18 @@ namespace MultiPollStudio.UI
     /// <summary>Connection for one window (own COM port or TCP host), or the main connection.</summary>
     sealed class WindowConnectionDialog : AppearanceForm
     {
-        readonly RadioButton _main = new RadioButton { Text = "Use the main connection (Connection → Connect)", AutoSize = true };
-        readonly RadioButton _own = new RadioButton { Text = "Use its own connection:", AutoSize = true };
+        readonly RadioButton _main = new RadioButton { Text = Lang.Text("Use the main connection (Connection → Connect)", "Gunakan sambungan utama (koneksi → Sambung)"), AutoSize = true };
+        readonly RadioButton _own = new RadioButton { Text = Lang.Text("Use its own connection:", "Gunakan koneksi sendiri:"), AutoSize = true };
         readonly Label _ownText = new Label { AutoSize = true, Tag = Ink.Muted };
         ConnectionSettings _settings;
         public ConnectionSettings Result;
 
         public WindowConnectionDialog(ConnectionSettings own, ConnectionSettings main)
         {
-            Text = "Window Connection";
+            Text = Lang.Text("Window Connection", "Koneksi Jendela");
             _settings = (own ?? main ?? new ConnectionSettings()).Clone();
             (own != null ? _own : _main).Checked = true;
-            var edit = Ui.Button("&Edit…", (o, e) =>
+            var edit = Ui.Button(Lang.Text("&Edit…", "&Sunting…"), (o, e) =>
             {
                 using (var d = new ConnectionDialog(_settings))
                     if (d.ShowDialog(this) == DialogResult.OK) { _settings = d.Result(); _own.Checked = true; Sync(); }
@@ -299,10 +299,10 @@ namespace MultiPollStudio.UI
             var info = new Label
             {
                 AutoSize = true, MaximumSize = new Size(420, 0),
-                Text = "Windows with the same port or host share one connection and poll in turn. Different ports poll in parallel.",
+                Text = Lang.Text("Windows with the same port or host share one connection and poll in turn. Different ports poll in parallel.", "Windows dengan port atau host yang sama berbagi satu koneksi dan polling pada gilirannya. TPS berbeda dalam paralel."),
             };
             var ok = Ui.Button("OK", (o, e) => { Result = _own.Checked ? _settings : null; DialogResult = DialogResult.OK; });
-            var cancel = Ui.Button("Cancel", null);
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
@@ -319,8 +319,8 @@ namespace MultiPollStudio.UI
         readonly ListBox _list = new ListBox { Width = 300, Height = 260, IntegralHeight = false };
         readonly TextBox _info = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Width = 380, Height = 260, BackColor = SystemColors.Window };
         readonly NumericUpDown _slave = Ui.Num(1, 255, 1, 70);
-        readonly CheckBox _applyLine = new CheckBox { Text = "Set the connection's baud/parity to the profile defaults", AutoSize = true };
-        readonly CheckBox _settings = new CheckBox { Text = "Open Device Settings", AutoSize = true };
+        readonly CheckBox _applyLine = new CheckBox { Text = Lang.Text("Set the connection's baud/parity to the profile defaults", "Tata baud/paritas koneksi ke profil baku"), AutoSize = true };
+        readonly CheckBox _settings = new CheckBox { Text = Lang.Text("Open Device Settings", "Buka Pengaturan Perangkat"), AutoSize = true };
         readonly List<DeviceProfile> _profiles;
         public DeviceProfile Profile { get { return _list.SelectedIndex >= 0 ? _profiles[_list.SelectedIndex] : null; } }
         public int SlaveId { get { return (int)_slave.Value; } }
@@ -329,12 +329,12 @@ namespace MultiPollStudio.UI
 
         public AddDeviceDialog(List<DeviceProfile> profiles, IEnumerable<string> loadErrors)
         {
-            Text = "Add Device from Profile";
+            Text = Lang.Text("Add Device from Profile", "Tambah Perangkat dari Profil");
             _profiles = profiles;
             foreach (DeviceProfile p in profiles) _list.Items.Add(p.ToString() + (p.Status == "observed" ? "" : "  (partial)"));
             _list.SelectedIndexChanged += (o, e) => Show();
-            var ok = Ui.Button("&Add", (o, e) => { if (Profile != null) DialogResult = DialogResult.OK; });
-            var cancel = Ui.Button("Cancel", null);
+            var ok = Ui.Button(Lang.Text("&Add", "&Tambah"), (o, e) => { if (Profile != null) DialogResult = DialogResult.OK; });
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
@@ -342,11 +342,11 @@ namespace MultiPollStudio.UI
             var row = new TableLayoutPanel { ColumnCount = 2, AutoSize = true };
             row.Controls.Add(_list, 0, 0);
             row.Controls.Add(_info, 1, 0);
-            var controls = new List<Control> { row, Ui.Form("Slave ID:", _slave, null, _applyLine, null, _settings),
+            var controls = new List<Control> { row, Ui.Form(Lang.Text("Slave ID:", "ID unit:"), _slave, null, _applyLine, null, _settings),
                 new Label { AutoSize = true, Tag = Ink.Muted, MaximumSize = new Size(680, 0),
-                            Text = "Own profiles: put *.json files in " + MultiPollStudio.Profiles.UserFolder() + " (same format as the built-in ones, see README)." } };
+                            Text = Lang.Text("Own profiles: put *.json files in ", "Profil sendiri: taruh berkas *.json di ") + MultiPollStudio.Profiles.UserFolder() + " (same format as the built-in ones, see README)." } };
             if (errors.Count > 0)
-                controls.Add(new Label { AutoSize = true, Tag = Ink.Error, MaximumSize = new Size(680, 0), Text = "Skipped: " + string.Join("; ", errors.Take(3)) });
+                controls.Add(new Label { AutoSize = true, Tag = Ink.Error, MaximumSize = new Size(680, 0), Text = Lang.Text("Skipped: ", "Dilewati: ") + string.Join("; ", errors.Take(3)) });
             Ui.Stack(this, controls.ToArray(), ok, cancel);
             if (_list.Items.Count > 0) _list.SelectedIndex = 0;
         }
@@ -402,7 +402,7 @@ namespace MultiPollStudio.UI
             _main = main;
             _w = w;
             _p = p;
-            Text = "Device Settings — " + p.Title;
+            Text = Lang.Text("Device Settings — ", "Pengaturan Perangkat ▪ ") + p.Title;
             _slave = Ui.Num(1, 255, w.Doc.Definition.SlaveId, 70);
             var grid = new TableLayoutPanel { ColumnCount = 4, AutoSize = true, Dock = DockStyle.Top };
             grid.Controls.Add(Bold("Setting"), 0, 0);
@@ -414,7 +414,7 @@ namespace MultiPollStudio.UI
                 var row = new Row { Setting = s, Current = new Label { AutoSize = true, Text = s.ReadFunction == 0 ? "(not readable)" : "?", Margin = new Padding(3, 7, 12, 3) } };
                 if (s.Choices.Count > 0) row.Editor = Ui.Combo(s.Choices.Cast<object>(), 0, width: 170);
                 else row.Editor = Ui.Num((int)Math.Max(int.MinValue, s.Min ?? 0), (int)Math.Min(int.MaxValue, s.Max ?? 65535), (int)(s.Min ?? 0), 90);
-                row.Set = Ui.Button("Set", async (o, e) => await SetAsync(row));
+                row.Set = Ui.Button(Lang.Text("Set", "Atur"), async (o, e) => await SetAsync(row));
                 row.Set.Enabled = s.WriteFunction != 0;
                 var label = new Label { AutoSize = true, Text = s.Name + (s.Verified ? "" : " *"), Margin = new Padding(3, 7, 3, 3) };
                 if (!s.Verified || s.Note.Length > 0) new ToolTip().SetToolTip(label, (s.Verified ? "" : "Not verified in the manufacturer manual. ") + s.Note);
@@ -431,7 +431,7 @@ namespace MultiPollStudio.UI
                 ProfileAction captured = a;
                 actions.Controls.Add(Ui.Button(a.Name + (a.Verified ? "" : " *") + "…", async (o, e) => await RunAction(captured)));
             }
-            if (p.Recovery != null) actions.Controls.Add(Ui.Button("&Find forgotten ID…", async (o, e) => await RecoverAsync()));
+            if (p.Recovery != null) actions.Controls.Add(Ui.Button(Lang.Text("&Find forgotten ID…", "&Temukan ID yang terlupakan…"), async (o, e) => await RecoverAsync()));
             var notes = new Label
             {
                 AutoSize = true, MaximumSize = new Size(560, 0), Tag = Ink.Muted,
@@ -439,11 +439,11 @@ namespace MultiPollStudio.UI
                        + (p.Settings.Any(s => !s.Verified) || p.Actions.Any(a => !a.Verified) ? "* not verified in the manufacturer manual.\n" : "")
                        + "Every change is confirmed, recorded in the write audit log and refused while write protection is on.",
             };
-            var refresh = Ui.Button("&Read all", async (o, e) => await ReadAllAsync());
-            var close = Ui.Button("Close", null);
+            var refresh = Ui.Button(Lang.Text("&Read all", "&Baca semua"), async (o, e) => await ReadAllAsync());
+            var close = Ui.Button(Lang.Text("Close", "Tutup"), null);
             close.DialogResult = DialogResult.Cancel;
             CancelButton = close;
-            Ui.Stack(this, new Control[] { Ui.Form("Slave ID now:", _slave, null, _target), grid, actions, notes, Ui.Group("Log", _log) }, refresh, close);
+            Ui.Stack(this, new Control[] { Ui.Form(Lang.Text("Slave ID now:", "ID unit saat ini:"), _slave, null, _target), grid, actions, notes, Ui.Group("Log", _log) }, refresh, close);
             UpdateTarget();
             Shown += async (o, e) => await ReadAllAsync();
         }

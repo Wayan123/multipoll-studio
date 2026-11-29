@@ -13,21 +13,21 @@ namespace MultiPollStudio.UI
     {
         const int Limit = 5000;
         readonly ListBox _list = new ListBox { Dock = DockStyle.Fill, SelectionMode = SelectionMode.MultiExtended, IntegralHeight = false, HorizontalScrollbar = true };
-        readonly CheckBox _stop = new CheckBox { Text = "&Stop", Appearance = Appearance.Button, AutoSize = true, MinimumSize = new Size(80, 26), TextAlign = ContentAlignment.MiddleCenter };
-        readonly CheckBox _stopOnError = new CheckBox { Text = "S&top on Error", AutoSize = true, Margin = new Padding(8, 8, 3, 3) };
+        readonly CheckBox _stop = new CheckBox { Text = Lang.Text("&Stop", "&Berhenti"), Appearance = Appearance.Button, AutoSize = true, MinimumSize = new Size(80, 26), TextAlign = ContentAlignment.MiddleCenter };
+        readonly CheckBox _stopOnError = new CheckBox { Text = Lang.Text("S&top on Error", "&Stop pada Galat"), AutoSize = true, Margin = new Padding(8, 8, 3, 3) };
         int _seq;
 
         public TrafficWindow()
         {
-            Text = "Communication Traffic";
+            Text = Lang.Text("Communication Traffic", "Lalu Lintas Komunikasi");
             Font = SystemFonts.MessageBoxFont;
             _list.Font = Ui.Mono();
             Size = new Size(760, 380);
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
-            _stop.CheckedChanged += (o, e) => _stop.Text = _stop.Checked ? "&Continue" : "&Stop";
-            var bar = Ui.Row(_stop, _stopOnError, Ui.Button("&Copy", (o, e) => Copy()), Ui.Button("S&ave", (o, e) => SaveLog()),
-                             Ui.Button("C&lear", (o, e) => _list.Items.Clear()), Ui.Button("E&xit", (o, e) => Hide()));
+            _stop.CheckedChanged += (o, e) => _stop.Text = _stop.Checked ? Lang.Text("&Continue", "&Lanjutkan") : Lang.Text("&Stop", "&Berhenti");
+            var bar = Ui.Row(_stop, _stopOnError, Ui.Button(Lang.Text("&Copy", "&Salin"), (o, e) => Copy()), Ui.Button(Lang.Text("S&ave", "&Simpan"), (o, e) => SaveLog()),
+                             Ui.Button(Lang.Text("C&lear", "&Hapus"), (o, e) => _list.Items.Clear()), Ui.Button(Lang.Text("E&xit", "&Keluar"), (o, e) => Hide()));
             bar.Dock = DockStyle.Bottom;
             Controls.Add(_list);
             Controls.Add(bar);
@@ -81,7 +81,7 @@ namespace MultiPollStudio.UI
     {
         public ErrorCountersDialog(PollStats st)
         {
-            Text = "Error Counters";
+            Text = Lang.Text("Error Counters", "Counter Kesalahan");
             var list = new ListBox { Width = 360, Height = 200, IntegralHeight = false };
             list.Items.Add(st.Tx + "\tTransmitted requests");
             if (st.ByStatus.Count == 0) list.Items.Add("NO ERRORS!");
@@ -123,6 +123,9 @@ namespace MultiPollStudio.UI
             Size = new Size(1100, 700);
             StartPosition = FormStartPosition.CenterScreen;
             Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Lang.Indonesian = RegGetString("Language") == "id";
+            _windowsHeading.Text = Lang.Text("Poll windows", "Jendela polling");
+            _conn.Text = Lang.Text("No connection", "Tidak ada koneksi");
             string theme = RegGetString("Theme");
             _theme = theme == "Dark" || theme == "White" ? theme : "System";
             _layout = RegGetString("Layout") == "Modern" ? "Modern" : "Classic";
@@ -221,129 +224,141 @@ namespace MultiPollStudio.UI
         MenuStrip BuildMenu()
         {
             var ms = new MenuStrip();
-            var file = new ToolStripMenuItem("&File");
-            Item(file, "&New", () => NewWindow(), Keys.Control | Keys.N, command: "new");
-            Item(file, "&Open…", OpenDocument, Keys.Control | Keys.O, command: "open");
-            WItem(file, "&Close", w => w.Close(), command: "close");
-            WItem(file, "&Save", w => w.Save(), Keys.Control | Keys.S, command: "save");
-            WItem(file, "Save &As…", SaveAs);
+            var file = new ToolStripMenuItem(Lang.Text("&File", "&Berkas"));
+            Item(file, Lang.Text("&New", "&Baru"), () => NewWindow(), Keys.Control | Keys.N, command: "new");
+            Item(file, Lang.Text("&Open…", "&Buka…"), OpenDocument, Keys.Control | Keys.O, command: "open");
+            WItem(file, Lang.Text("&Close", "&Tutup"), w => w.Close(), command: "close");
+            WItem(file, Lang.Text("&Save", "&Simpan"), w => w.Save(), Keys.Control | Keys.S, command: "save");
+            WItem(file, Lang.Text("Save &As…", "&Simpan Sebagai…"), SaveAs);
             Sep(file);
-            Item(file, "Open &Workspace…", OpenWorkspace);
-            Item(file, "Sa&ve Workspace…", SaveWorkspace);
+            Item(file, Lang.Text("Open &Workspace…", "&Buka Area Kerja…"), OpenWorkspace);
+            Item(file, Lang.Text("Sa&ve Workspace…", "&Simpan Area Kerja…"), SaveWorkspace);
             Sep(file);
-            WItem(file, "&Print…", Print, Keys.Control | Keys.P, command: "print");
+            WItem(file, Lang.Text("&Print…", "&Cetak…"), Print, Keys.Control | Keys.P, command: "print");
             Sep(file);
-            Item(file, "E&xit", Close);
+            Item(file, Lang.Text("E&xit", "&Keluar"), Close);
 
-            var edit = new ToolStripMenuItem("&Edit");
-            WItem(edit, "&Copy", w => w.CopySelection(), Keys.Control | Keys.C);
-            WItem(edit, "&Paste", w => w.PasteAliases(), Keys.Control | Keys.V);
-            WItem(edit, "Select &All", w => w.Grid.SelectAll(), Keys.Control | Keys.A);
+            var edit = new ToolStripMenuItem(Lang.Text("&Edit", "&Sunting"));
+            WItem(edit, Lang.Text("&Copy", "&Salin"), w => w.CopySelection(), Keys.Control | Keys.C);
+            WItem(edit, Lang.Text("&Paste", "&Tempel"), w => w.PasteAliases(), Keys.Control | Keys.V);
+            WItem(edit, Lang.Text("Select &All", "&Pilih Semua"), w => w.Grid.SelectAll(), Keys.Control | Keys.A);
 
-            var conn = new ToolStripMenuItem("&Connection");
-            Item(conn, "&Connect…", ConnectDialog, Keys.F3);
-            _disconnectItem = Item(conn, "&Disconnect", Disconnect, Keys.F4);
-            WItem(conn, "Connect Active &Target", ConnectTarget, command: "connect");
-            WItem(conn, "Disconnect Active T&arget", DisconnectTarget, command: "disconnect");
+            var conn = new ToolStripMenuItem(Lang.Text("&Connection", "&Koneksi"));
+            Item(conn, Lang.Text("&Connect…", "&Sambung…"), ConnectDialog, Keys.F3);
+            _disconnectItem = Item(conn, Lang.Text("&Disconnect", "&Putuskan"), Disconnect, Keys.F4);
+            WItem(conn, Lang.Text("Connect Active &Target", "&Hubungkan Target Aktif"), ConnectTarget, command: "connect");
+            WItem(conn, Lang.Text("Disconnect Active T&arget", "&Putuskan Target Aktif"), DisconnectTarget, command: "disconnect");
             Sep(conn);
-            _autoItem = Item(conn, "&Auto Connect at startup", () =>
+            _autoItem = Item(conn, Lang.Text("&Auto Connect at startup", "&Menyambung otomatis pada saat mulai"), () =>
             {
                 _autoItem.Checked = !_autoItem.Checked;
                 RegSet("AutoConnect", _autoItem.Checked ? 1 : 0);
             });
             _autoItem.Checked = RegGet("AutoConnect", 0) == 1;
-            Item(conn, "&Quick Connect", QuickConnect, Keys.F5);
+            Item(conn, Lang.Text("&Quick Connect", "&Sambung Cepat"), QuickConnect, Keys.F5);
             Sep(conn);
-            _protectItem = Item(conn, "&Write Protection (read-only)", () => SetWriteProtected(!Engine.WriteProtected), Keys.Control | Keys.Shift | Keys.W);
-            _confirmItem = Item(conn, "Con&firm Every Write", () =>
+            _protectItem = Item(conn, Lang.Text("&Write Protection (read-only)", "&Proteksi tulis (hanya baca)"), () => SetWriteProtected(!Engine.WriteProtected), Keys.Control | Keys.Shift | Keys.W);
+            _confirmItem = Item(conn, Lang.Text("Con&firm Every Write", "&Konfirmasi Setiap Penulisan"), () =>
             {
                 Confirm.Enabled = !Confirm.Enabled;
                 RegSet("ConfirmWrites", Confirm.Enabled ? 1 : 0);
                 SyncProtection();
             });
-            Item(conn, "Open Write A&udit Log", OpenAuditLog);
+            Item(conn, Lang.Text("Open Write A&udit Log", "&Buka Log Audit Tulis"), OpenAuditLog);
             Sep(conn);
-            WItem(conn, "Window Connection (own port)…", EditWindowConnection);
+            WItem(conn, Lang.Text("Window Connection (own port)…", "Koneksi Jendela (port sendiri)…"), EditWindowConnection);
 
-            var device = new ToolStripMenuItem("De&vice");
-            Item(device, "&Add Device from Profile…", () => AddDeviceDialog(null), Keys.Control | Keys.D);
-            WItem(device, "Device &Settings (ID / baud / parity)…", OpenDeviceSettings, Keys.Control | Keys.E);
-            WItem(device, "&Diagnose Last Error…", Diagnose, Keys.Control | Keys.G);
+            var device = new ToolStripMenuItem(Lang.Text("De&vice", "&Perangkat"));
+            Item(device, Lang.Text("&Add Device from Profile…", "&Tambah Perangkat dari Profil…"), () => AddDeviceDialog(null), Keys.Control | Keys.D);
+            WItem(device, Lang.Text("Device &Settings (ID / baud / parity)…", "&Pengaturan Perangkat (ID / baud / parity)…"), OpenDeviceSettings, Keys.Control | Keys.E);
+            WItem(device, Lang.Text("&Diagnose Last Error…", "&Diagnosa Galat Terakhir…"), Diagnose, Keys.Control | Keys.G);
             Sep(device);
             Item(device, "Unit-ID &Scan…", OpenScan);
-            Item(device, "&Find Device (baud / parity / ID)…", () => OpenFindDevice(Active), Keys.Control | Keys.F);
+            Item(device, Lang.Text("&Find Device (baud / parity / ID)…", "&Cari Perangkat (baud / parity / ID)…"), () => OpenFindDevice(Active), Keys.Control | Keys.F);
             Sep(device);
-            Item(device, "Open &Profile Folder", OpenProfileFolder);
+            Item(device, Lang.Text("Open &Profile Folder", "&Buka Folder Profil"), OpenProfileFolder);
 
-            var setup = new ToolStripMenuItem("&Poll");
-            WItem(setup, "Poll &Setup…", w => w.OpenDefinition(), Keys.F8, command: "definition");
-            WItem(setup, "Read &Once", w => w.ReadOnce(), Keys.F6, command: "read");
-            _enabledItem = WItem(setup, "Polling &Enabled", w => w.SetEnabled(!w.Doc.Definition.Enabled), Keys.Shift | Keys.F6, command: "enabled");
+            var setup = new ToolStripMenuItem(Lang.Text("&Poll", "&Polling"));
+            WItem(setup, Lang.Text("Poll &Setup…", "&Pengaturan polling…"), w => w.OpenDefinition(), Keys.F8, command: "definition");
+            WItem(setup, Lang.Text("Read &Once", "&Baca Sekali"), w => w.ReadOnce(), Keys.F6, command: "read");
+            _enabledItem = WItem(setup, Lang.Text("Polling &Enabled", "&Polling Diaktifkan"), w => w.SetEnabled(!w.Doc.Definition.Enabled), Keys.Shift | Keys.F6, command: "enabled");
             Sep(setup);
-            WItem(setup, "&Use as Default", UseAsDefault);
+            WItem(setup, Lang.Text("&Use as Default", "&Gunakan Sebagai Baku"), UseAsDefault);
             Sep(setup);
-            WItem(setup, "&Tag / Scaling / Alarms…", w => w.EditTag(), Keys.Control | Keys.T);
-            WItem(setup, "&Import Tag Map (CSV)…", w => w.ImportTagMap());
-            WItem(setup, "E&xport Tag Map (CSV)…", w => w.ExportTagMap());
+            WItem(setup, Lang.Text("&Tag / Scaling / Alarms…", "&Tag / Scaling / Alarm…"), w => w.EditTag(), Keys.Control | Keys.T);
+            WItem(setup, Lang.Text("&Import Tag Map (CSV)…", "&Impor Peta Tag (CSV)…"), w => w.ImportTagMap());
+            WItem(setup, Lang.Text("E&xport Tag Map (CSV)…", "&Ekspor Peta Tag (CSV)…"), w => w.ExportTagMap());
 
-            var fn = new ToolStripMenuItem("&Write");
-            WItem(fn, "0&5: Write Single Coil…", w => w.OpenFunction(FC.WriteSingleCoil), Keys.Alt | Keys.F5, command: "fc05");
-            WItem(fn, "0&6: Write Single Register…", w => w.OpenFunction(FC.WriteSingleRegister), Keys.Alt | Keys.F6, command: "fc06");
-            WItem(fn, "15: Write &Coils…", w => w.OpenFunction(FC.WriteMultipleCoils), Keys.Alt | Keys.F7, command: "fc15");
-            WItem(fn, "16: Write &Registers…", w => w.OpenFunction(FC.WriteMultipleRegisters), Keys.Alt | Keys.F8, command: "fc16");
-            WItem(fn, "22: &Mask Write Register…", w => w.OpenFunction(FC.MaskWriteRegister), command: "fc22");
-            WItem(fn, "2&3: Read/Write Registers…", w => w.OpenFunction(FC.ReadWriteMultipleRegisters), command: "fc23");
+            var fn = new ToolStripMenuItem(Lang.Text("&Write", "&Tulis"));
+            WItem(fn, Lang.Text("0&5: Write Single Coil…", "&05: Tulis satu coil…"), w => w.OpenFunction(FC.WriteSingleCoil), Keys.Alt | Keys.F5, command: "fc05");
+            WItem(fn, Lang.Text("0&6: Write Single Register…", "&06: Tulis Register Tunggal…"), w => w.OpenFunction(FC.WriteSingleRegister), Keys.Alt | Keys.F6, command: "fc06");
+            WItem(fn, Lang.Text("15: Write &Coils…", "&15: Tulis Coils…"), w => w.OpenFunction(FC.WriteMultipleCoils), Keys.Alt | Keys.F7, command: "fc15");
+            WItem(fn, Lang.Text("16: Write &Registers…", "&16: Tulis Register…"), w => w.OpenFunction(FC.WriteMultipleRegisters), Keys.Alt | Keys.F8, command: "fc16");
+            WItem(fn, Lang.Text("22: &Mask Write Register…", "&22: Tulis register dengan mask…"), w => w.OpenFunction(FC.MaskWriteRegister), command: "fc22");
+            WItem(fn, Lang.Text("2&3: Read/Write Registers…", "&23: Baca/Tulis Register…"), w => w.OpenFunction(FC.ReadWriteMultipleRegisters), command: "fc23");
             Sep(fn);
-            WItem(fn, "&Frame Console…", w => OpenTestCenter(), Keys.Alt | Keys.T, command: "test");
+            WItem(fn, Lang.Text("&Frame Console…", "&Konsol frame…"), w => OpenTestCenter(), Keys.Alt | Keys.T, command: "test");
 
-            var display = new ToolStripMenuItem("&Display");
+            var display = new ToolStripMenuItem(Lang.Text("&Display", "&Format tampilan"));
             Keys[] fmtKeys = { Keys.Alt | Keys.Shift | Keys.S, Keys.Alt | Keys.Shift | Keys.U, Keys.Alt | Keys.Shift | Keys.H, Keys.Alt | Keys.Shift | Keys.B };
             for (int i = 0; i < DisplayFormat.Presets.Length; i++)
             {
                 DisplayFormat f = DisplayFormat.Presets[i];
                 _fmtItems[f] = WItem(display, f.Label, w => w.SetDisplay(f), i < fmtKeys.Length ? fmtKeys[i] : Keys.None);
             }
-            WItem(display, "Other &Format…", w => w.ChooseFormat());
-            WItem(display, "&Interpret As…", ShowInterpret, Keys.Control | Keys.I);
+            WItem(display, Lang.Text("Other &Format…", "&Format Lain…"), w => w.ChooseFormat());
+            WItem(display, Lang.Text("&Interpret As…", "&Terjemahkan Sebagai…"), ShowInterpret, Keys.Control | Keys.I);
             Sep(display);
-            _plcItem = WItem(display, "&PLC Addresses (Base 1)", w => w.SetPlcAddresses(true));
-            _protoItem = WItem(display, "P&rotocol Addresses (Base 0)", w => w.SetPlcAddresses(false));
+            _plcItem = WItem(display, Lang.Text("&PLC Addresses (Base 1)", "&Alamat PLC (Base 1)"), w => w.SetPlcAddresses(true));
+            _protoItem = WItem(display, Lang.Text("P&rotocol Addresses (Base 0)", "&Alamat Protokol (Base 0)"), w => w.SetPlcAddresses(false));
             var monitor = new ToolStripMenuItem("&Monitor");
-            Item(monitor, "&Communication Traffic…", ShowTraffic, command: "traffic");
+            Item(monitor, Lang.Text("&Communication Traffic…", "&Komunikasi Lalu Lintas …"), ShowTraffic, command: "traffic");
             Item(monitor, "&Trend…", ShowTrend, Keys.Control | Keys.R);
-            WItem(monitor, "Add Selection to T&rend", w => AddToTrend(w, w.SelectedOffsets()));
-            WItem(monitor, "&Alarm History…", ShowAlarmHistory);
+            WItem(monitor, Lang.Text("Add Selection to T&rend", "&Tambahkan Pilihan ke Trend"), w => AddToTrend(w, w.SelectedOffsets()));
+            WItem(monitor, Lang.Text("&Alarm History…", "&Sejarah Alarm…"), ShowAlarmHistory);
             Sep(monitor);
-            WItem(monitor, "&Error Counters", w => { using (var d = new ErrorCountersDialog(w.Engine.Stats(w.PollId))) d.ShowDialog(this); }, Keys.F11);
-            WItem(monitor, "R&eset Counters", w => w.ResetCounters(), Keys.F12);
+            WItem(monitor, Lang.Text("&Error Counters", "&Counter Kesalahan"), w => { using (var d = new ErrorCountersDialog(w.Engine.Stats(w.PollId))) d.ShowDialog(this); }, Keys.F11);
+            WItem(monitor, Lang.Text("R&eset Counters", "&Nolkan penghitung"), w => w.ResetCounters(), Keys.F12);
             Sep(monitor);
             _logItem = WItem(monitor, "&Log…", w => w.StartLog(), Keys.Alt | Keys.L);
             _logOffItem = WItem(monitor, "Logging &Off", w => w.StopLog(), Keys.Alt | Keys.O);
 
-            var view = new ToolStripMenuItem("&View");
-            AppearanceMenu(view, "&Theme", "Theme", new[] { "System", "White", "Dark" });
-            AppearanceMenu(view, "&Design", "Layout", new[] { "Classic", "Modern" });
+            var view = new ToolStripMenuItem(Lang.Text("&View", "&Tampilan"));
+            var language = new ToolStripMenuItem(Lang.Text("Language", "Bahasa"));
+            foreach (string code in new[] { "en", "id" })
+            {
+                var option = new ToolStripMenuItem(code == "en" ? "English" : "Bahasa Indonesia") { Checked = (code == "id") == Lang.Indonesian };
+                option.Click += (sender, args) => {
+                    RegSet("Language", code);
+                    foreach (ToolStripMenuItem item in language.DropDownItems) item.Checked = item == option;
+                    MessageBox.Show(this, code == "en" ? "Restart MultiPoll Studio to use English." : "Mulai ulang MultiPoll Studio untuk memakai bahasa Indonesia.", "MultiPoll Studio");
+                };
+                language.DropDownItems.Add(option);
+            }
+            view.DropDownItems.Add(language);
+            AppearanceMenu(view, Lang.Text("&Theme", "&Tema"), "Theme", new[] { "System", "White", "Dark" });
+            AppearanceMenu(view, Lang.Text("&Design", "&Desain"), "Layout", new[] { "Classic", "Modern" });
             Sep(view);
-            var toolbarItem = Item(view, "&Toolbar", () => { _toolbar.Visible = !_toolbar.Visible; });
+            var toolbarItem = Item(view, Lang.Text("&Toolbar", "&Bilah Alat"), () => { _toolbar.Visible = !_toolbar.Visible; });
             toolbarItem.Checked = true;
             view.DropDownOpening += (o, e) => toolbarItem.Checked = _toolbar.Visible;
-            var statusItem = Item(view, "&Status Bar", () => { });
+            var statusItem = Item(view, Lang.Text("&Status Bar", "&Bilah Status"), () => { });
             statusItem.Checked = true;
             statusItem.Click += (o, e) => { statusItem.Checked = !statusItem.Checked; _statusBar.Visible = statusItem.Checked; };
-            var topItem = Item(view, "&Always On Top", () => { });
+            var topItem = Item(view, Lang.Text("&Always On Top", "&Selalu Di Atas"), () => { });
             topItem.Click += (o, e) => { topItem.Checked = !topItem.Checked; TopMost = topItem.Checked; };
 
-            var window = new ToolStripMenuItem("&Window");
-            Item(window, "&Cascade", () => LayoutMdi(MdiLayout.Cascade));
-            Item(window, "Tile &Horizontal", () => LayoutMdi(MdiLayout.TileHorizontal));
-            Item(window, "Tile &Vertical", () => LayoutMdi(MdiLayout.TileVertical));
-            Item(window, "&Arrange Icons", () => LayoutMdi(MdiLayout.ArrangeIcons));
+            var window = new ToolStripMenuItem(Lang.Text("&Window", "&Jendela"));
+            Item(window, Lang.Text("&Cascade", "&Susun bertumpuk"), () => LayoutMdi(MdiLayout.Cascade));
+            Item(window, Lang.Text("Tile &Horizontal", "&Susun horizontal"), () => LayoutMdi(MdiLayout.TileHorizontal));
+            Item(window, Lang.Text("Tile &Vertical", "&Susun vertikal"), () => LayoutMdi(MdiLayout.TileVertical));
+            Item(window, Lang.Text("&Arrange Icons", "&Atur Ikon"), () => LayoutMdi(MdiLayout.ArrangeIcons));
             ms.MdiWindowListItem = window;
 
-            var help = new ToolStripMenuItem("&Help");
-            Item(help, "&Troubleshooting Guide…", ShowGuide, Keys.F1, command: "help");
-            Item(help, "&Context Help (click a toolbar command)", () => SetContextHelp(!_contextHelp), Keys.Shift | Keys.F1, command: "context");
-            Item(help, "&About MultiPoll Studio…", About);
+            var help = new ToolStripMenuItem(Lang.Text("&Help", "&Bantuan"));
+            Item(help, Lang.Text("&Troubleshooting Guide…", "&Panduan pemecahan masalah…"), ShowGuide, Keys.F1, command: "help");
+            Item(help, Lang.Text("&Context Help (click a toolbar command)", "&Bantuan Konteks (klik perintah bilah alat)"), () => SetContextHelp(!_contextHelp), Keys.Shift | Keys.F1, command: "context");
+            Item(help, Lang.Text("&About MultiPoll Studio…", "&Tentang MultiPoll Studio…"), About);
 
             ms.Items.AddRange(new ToolStripItem[] { file, edit, conn, device, setup, fn, display, monitor, view, window, help });
             ms.MenuActivate += (o, e) => SyncMenu();
@@ -469,7 +484,7 @@ namespace MultiPollStudio.UI
             try
             {
                 var data = Persistence.Parse(File.ReadAllText(path));
-                if (!data.ContainsKey("format") || (string)data["format"] != "multipoll-workspace") throw new FormatException("not a MultiPoll Studio workspace");
+                if (!data.ContainsKey("format") || (string)data["format"] != "multipoll-workspace") throw new FormatException(Lang.Text("not a MultiPoll Studio workspace", "bukan ruang kerja MultiPoll Studio"));
                 docs = ((System.Collections.ArrayList)data["windows"]).Cast<Dictionary<string, object>>()
                     .Select(e => new KeyValuePair<PollDocument, object[]>(
                         Persistence.FromDict((Dictionary<string, object>)e["document"]),
@@ -561,7 +576,7 @@ namespace MultiPollStudio.UI
 
         void ConnectionChanged(bool up, string text)
         {
-            _conn.Text = up ? text : "No connection — " + text;
+            _conn.Text = up ? text : Lang.Text("No connection — ", "Tidak ada koneksi — ") + text;
             if (!up) TrafficWin.Error(text);
             SyncMenu();
         }
@@ -603,12 +618,12 @@ namespace MultiPollStudio.UI
         {
             if (offsets.Count == 0)
             {
-                MessageBox.Show(this, "Select one or more value cells first.", "MultiPoll Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Lang.Text("Select one or more value cells first.", "Pilih satu atau lebih sel nilai pertama."), "MultiPoll Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             int added = TrendWin.Add(w, offsets);
             if (added < offsets.Count && TrendWin.Count >= TrendWindow.MaxSeries)
-                MessageBox.Show(this, "The trend shows at most " + TrendWindow.MaxSeries + " values.", "MultiPoll Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Lang.Text("The trend shows at most ", "Tren menunjukkan paling banyak ") + TrendWindow.MaxSeries + " values.", "MultiPoll Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
             ShowTrend();
         }
 
@@ -617,7 +632,7 @@ namespace MultiPollStudio.UI
             string text = w.AlarmHistory.Count == 0 ? "No alarm transitions yet."
                 : string.Join("\n", w.AlarmHistory.Skip(Math.Max(0, w.AlarmHistory.Count - 40))
                                      .Select(ev => ev.TimestampUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss") + "  " + ev.Describe()));
-            MessageBox.Show(this, text, "Alarm history — " + w.DisplayTitle.TrimEnd(' ', '*'), MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, text, Lang.Text("Alarm history — ", "Sejarah alarm adalah ") + w.DisplayTitle.TrimEnd(' ', '*'), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         public void SetWriteProtected(bool on)
@@ -646,7 +661,7 @@ namespace MultiPollStudio.UI
                 MessageBox.Show(this, "No writes have been recorded yet.\n\n" + path, "Write audit log", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
-            MessageBox.Show(this, (broken == null ? "Hash chain intact." : "WARNING: " + broken) + "\n\n" + path,
+            MessageBox.Show(this, (broken == null ? Lang.Text("Hash chain intact.", "Rantai Hash utuh.") : "WARNING: " + broken) + "\n\n" + path,
                             "Write audit log", MessageBoxButtons.OK, broken == null ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
             System.Diagnostics.Process.Start("notepad.exe", "\"" + path + "\"");
         }

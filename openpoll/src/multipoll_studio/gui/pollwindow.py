@@ -1,6 +1,8 @@
 """MDI poll window: status line, alias/value grid, editing, per-window logging."""
 from __future__ import annotations
 
+from .language import label as localized, tr
+
 import json
 from pathlib import Path
 
@@ -54,7 +56,7 @@ class PollWindow(QWidget):
         self.register_title.hide()
         self.status = QLabel()
         self.status.setTextInteractionFlags(Qt.TextSelectableByMouse)
-        self.error_line = QLabel("No connection")
+        self.error_line = QLabel(tr('No connection', 'Tidak ada koneksi'))
         self.error_line.setTextFormat(Qt.PlainText)
         self.footer = QWidget()
         self.footer_layout = QHBoxLayout(self.footer)
@@ -179,15 +181,15 @@ class PollWindow(QWidget):
     def _update_status(self) -> None:
         d = self.doc.definition
         st = self.engine.stats(self.poll_id)
-        disabled = "" if d.enabled else "  (DISABLED)"
+        disabled = "" if d.enabled else tr("  (DISABLED)", "  (NONAKTIF)")
         if self._modern:
             self.register_title.setText(FUNCTION_LABELS[d.function])
             start = address_label(d.function, d.address, self.doc.view.plc_addresses)
             end = address_label(d.function, d.address + d.quantity - 1, self.doc.view.plc_addresses)
             self.status.setText(f"Unit {d.slave_id}   ·   {start}–{end}   ·   {d.scan_rate_ms} ms{disabled}")
-            self.counts.setText(f"Requests {st.tx}   |   Errors {st.errors}")
+            self.counts.setText(f"{tr('Requests', 'Permintaan')} {st.tx}   |   {tr('Errors', 'Kesalahan')} {st.errors}")
             return
-        self.status.setText(f"Requests {st.tx} | Errors {st.errors} | Unit {d.slave_id} | "
+        self.status.setText(f"{tr('Requests', 'Permintaan')} {st.tx} | {tr('Errors', 'Kesalahan')} {st.errors} | Unit {d.slave_id} | "
                             f"FC {d.function:02d} | Interval {d.scan_rate_ms} ms{disabled}")
 
     # -- results ------------------------------------------------------------------------
@@ -203,7 +205,7 @@ class PollWindow(QWidget):
             self.error_line.setText("")
             self._paint_values()
         else:
-            self.error_line.setText(result.status.text + (f" ({result.detail})" if result.detail else ""))
+            self.error_line.setText(localized(result.status.text) + (f" ({result.detail})" if result.detail else ""))
         if self.logger is not None:
             try:
                 self.logger.log(result)
@@ -345,18 +347,18 @@ class PollWindow(QWidget):
 
     def _context_menu(self, pos) -> None:
         menu = QMenu(self)
-        menu.addAction("Poll &Setup…", self.open_definition)
+        menu.addAction(tr('Poll &Setup…', '&Pengaturan polling…'), self.open_definition)
         menu.addSeparator()
-        menu.addAction("&Copy", self.copy_selection)
-        menu.addAction("&Paste (aliases)", self.paste_aliases)
-        menu.addAction("Select &All", self.table.selectAll)
+        menu.addAction(tr('&Copy', '&Salin'), self.copy_selection)
+        menu.addAction(tr('&Paste (aliases)', '&Tempel (alias)'), self.paste_aliases)
+        menu.addAction(tr('Select &All', '&Pilih Semua'), self.table.selectAll)
         menu.addSeparator()
-        fmt_menu = menu.addMenu("Display")
+        fmt_menu = menu.addMenu(tr('Display', 'Format tampilan'))
         for f in DisplayFormat:
             fmt_menu.addAction(f.label, lambda f=f: self.set_display(f))
-        menu.addAction("&Foreground Color…", lambda: self._color(True))
-        menu.addAction("&Background Color…", lambda: self._color(False))
-        menu.addAction("F&ont…", self._font)
+        menu.addAction(tr('&Foreground Color…', '&Warna Latar Depan…'), lambda: self._color(True))
+        menu.addAction(tr('&Background Color…', '&Warna Latar Belakang…'), lambda: self._color(False))
+        menu.addAction(tr('F&ont…', '&Fonta…'), self._font)
         menu.exec(self.table.viewport().mapToGlobal(pos))
 
     def _color(self, foreground: bool) -> None:
@@ -435,7 +437,7 @@ class PollWindow(QWidget):
     def save(self, path: str | None = None) -> bool:
         path = path or self.path
         if not path:
-            path, _ = QFileDialog.getSaveFileName(self, "Save As", self.untitled_name + ".mpoll",
+            path, _ = QFileDialog.getSaveFileName(self, tr('Save As', 'Simpan Sebagai'), self.untitled_name + ".mpoll",
                                                   "MultiPoll Studio document (*.mpoll)")
             if not path:
                 return False

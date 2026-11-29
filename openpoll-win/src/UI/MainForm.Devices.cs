@@ -179,13 +179,13 @@ namespace MultiPollStudio.UI
             DeviceProfile p = ProfileById(w.Doc.ProfileId);
             if (p == null)
             {
-                if (MessageBox.Show(this, "This window was not created from a device profile. Choose a profile now?", "Device Settings",
+                if (MessageBox.Show(this, Lang.Text("This window was not created from a device profile. Choose a profile now?", "Jendela ini tidak dibuat dari profil perangkat. Pilih profil sekarang?"), Lang.Text("Device Settings", "Pengaturan Perangkat"),
                                     MessageBoxButtons.OKCancel, MessageBoxIcon.Question) == DialogResult.OK) AddDeviceDialog(null);
                 return;
             }
             if (p.Settings.Count == 0 && p.Actions.Count == 0 && p.Recovery == null)
             {
-                MessageBox.Show(this, p.Title + " has no documented settings.", "Device Settings", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, p.Title + Lang.Text(" has no documented settings.", " tidak memiliki pengaturan terdokumentasi."), Lang.Text("Device Settings", "Pengaturan Perangkat"), MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             if (!w.Engine.Running) { Ui.Error(this, new ModbusException(Status.NoConnection)); return; }
@@ -260,7 +260,7 @@ namespace MultiPollStudio.UI
             PollDefinition d = w.Doc.Definition.Clone();
             d.SlaveId = hit.SlaveId;
             w.ApplyDefinition(d, w.Doc.View);
-            _hint.Text = "Using " + c.Describe() + ", slave " + hit.SlaveId + (hit.Identified.Length > 0 ? " (" + hit.Identified + ")" : "");
+            _hint.Text = Lang.Text("Using ", "Menggunakan ") + c.Describe() + ", slave " + hit.SlaveId + (hit.Identified.Length > 0 ? " (" + hit.Identified + ")" : "");
         }
 
         // ---------------------------------------------------------------- diagnosis and fixes
@@ -392,7 +392,7 @@ namespace MultiPollStudio.UI
 
         void ShowGuide()
         {
-            using (var f = new AppearanceForm { Text = "Troubleshooting Guide", Size = new System.Drawing.Size(760, 600), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false })
+            using (var f = new AppearanceForm { Text = Lang.Text("Troubleshooting Guide", "Panduan Penelusuran Masalah"), Size = new System.Drawing.Size(760, 600), StartPosition = FormStartPosition.CenterParent, ShowInTaskbar = false })
             {
                 var t = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Dock = DockStyle.Fill, Font = Ui.Mono(),
                                       Text = Diagnosis.Guide().Replace("\n", "\r\n"), BackColor = System.Drawing.SystemColors.Window };

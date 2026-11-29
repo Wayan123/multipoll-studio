@@ -10,7 +10,7 @@ namespace MultiPollStudio.UI
         string _theme, _layout;
         ToolStripMenuItem _themeMenu, _designMenu;
         readonly Panel _navigator = new Panel { Name = "PollNavigator", AccessibleName = "Poll navigator", Dock = DockStyle.Left, Visible = false };
-        readonly Label _windowsHeading = new Label { Text = "Poll windows", Dock = DockStyle.Top, TextAlign = ContentAlignment.MiddleLeft };
+        readonly Label _windowsHeading = new Label { Text = Lang.Text("Poll windows", "Jendela polling"), Dock = DockStyle.Top, TextAlign = ContentAlignment.MiddleLeft };
         readonly ListBox _pollList = new ListBox { Dock = DockStyle.Fill, DrawMode = DrawMode.OwnerDrawFixed,
             BorderStyle = BorderStyle.None, IntegralHeight = false, AccessibleName = "Open poll windows", DisplayMember = "DisplayTitle" };
         readonly Label _route = new Label { Dock = DockStyle.Bottom, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft };
@@ -73,7 +73,7 @@ namespace MultiPollStudio.UI
             _selecting = true;
             try { _pollList.SelectedItem = Active; }
             finally { _selecting = false; }
-            _route.Text = Active == null ? "No active target" : "Active target\n" + TargetText(Active);
+            _route.Text = Active == null ? Lang.Text("No active target", "Tidak ada target aktif") : Lang.Text("Active target\n", "Target aktif\n") + TargetText(Active);
             _pollList.Invalidate();
         }
 
@@ -97,7 +97,7 @@ namespace MultiPollStudio.UI
             if (key == "Theme") _themeMenu = menu; else _designMenu = menu;
             foreach (string choice in values)
             {
-                var option = new ToolStripMenuItem(choice) { Name = key + choice };
+                var option = new ToolStripMenuItem(Lang.Choice(choice)) { Name = key + choice };
                 option.Click += (o, e) =>
                 {
                     if (key == "Theme") _theme = choice; else _layout = choice;
@@ -123,8 +123,8 @@ namespace MultiPollStudio.UI
                 foreach (var other in Application.OpenForms.OfType<AppearanceForm>().ToArray()) other.RefreshAppearance();
             }
             _appearanceReady = true;
-            foreach (ToolStripMenuItem option in _themeMenu.DropDownItems) option.Checked = option.Text == _theme;
-            foreach (ToolStripMenuItem option in _designMenu.DropDownItems) option.Checked = option.Text == _layout;
+            foreach (ToolStripMenuItem option in _themeMenu.DropDownItems) option.Checked = option.Name == "Theme" + _theme;
+            foreach (ToolStripMenuItem option in _designMenu.DropDownItems) option.Checked = option.Name == "Layout" + _layout;
         }
 
         protected override void WndProc(ref Message m)

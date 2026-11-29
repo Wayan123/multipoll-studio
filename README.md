@@ -1,5 +1,8 @@
 # MultiPoll Studio
 
+**Interface language / Bahasa antarmuka:** Android: **Tampilan → Bahasa** (or **Appearance → Language**); changes immediately. Linux and Windows: **View → Language** (or **Tampilan → Bahasa**); restart the desktop application when it is safe to stop polling. Both choices are saved locally. Modbus addresses, function codes and register values are unchanged.
+
+
 Previously developed under the working name OpenPoll. The product is now **MultiPoll Studio**.
 Repository folder names and dated research briefs retain their original names.
 

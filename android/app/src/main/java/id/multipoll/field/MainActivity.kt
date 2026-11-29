@@ -23,6 +23,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val languagePrefs = getSharedPreferences("appearance", MODE_PRIVATE)
+        FieldLanguage.english = languagePrefs.getString("language", "id") == "en"
         session = FieldSession(this) { runOnUiThread { revision++ } }
         setContent {
             val state = remember(revision) { SessionView(session) }
@@ -37,7 +39,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
             MaterialTheme(colorScheme = if (dark) FieldDark else FieldLight) {
-                FieldConsole(session, state, theme, design, { theme = it; prefs.edit().putString("theme", it).apply() },
+                FieldConsole(session, state, theme, design, { en ->
+                    prefs.edit().putString("language", if (en) "en" else "id").apply()
+                    FieldLanguage.english = en
+                    if (!session.connected && !session.busy) session.refresh()
+                }, { theme = it; prefs.edit().putString("theme", it).apply() },
                     { design = it; prefs.edit().putString("design", it).apply() })
             }
         }
@@ -79,14 +85,16 @@ internal data class ReadSetup(
 
 internal data class PortSetup(val name: String? = null, val baud: Int = 19200, val parity: Int = 0, val stop: Int = 2)
 
-private enum class Pane(val label: String, val title: String) {
-    PORT("Port", "Sambungan USB"), READ("Baca", "Pembacaan"), WRITE("Tulis", "Penulisan")
+private enum class Pane(val idLabel: String, val enLabel: String, val idTitle: String, val enTitle: String) {
+    PORT("Port", "Port", "Sambungan USB", "USB connection"), READ("Baca", "Read", "Pembacaan", "Readings"), WRITE("Tulis", "Write", "Penulisan", "Write commands");
+    val label get() = bilingual(idLabel, enLabel)
+    val title get() = bilingual(idTitle, enTitle)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FieldConsole(session: FieldSession, state: SessionView, theme: String, design: String,
-                         setTheme: (String) -> Unit, setDesign: (String) -> Unit) {
+                         setEnglish: (Boolean) -> Unit, setTheme: (String) -> Unit, setDesign: (String) -> Unit) {
     var pane by remember { mutableStateOf(Pane.PORT) }
     var port by remember { mutableStateOf(PortSetup()) }
     var read by remember { mutableStateOf(ReadSetup()) }
@@ -97,13 +105,17 @@ private fun FieldConsole(session: FieldSession, state: SessionView, theme: Strin
         if (pane == Pane.WRITE && item != pane) session.unlock(false)
         pane = item
     }
-    if (appearance) AlertDialog(onDismissRequest = { appearance = false }, title = { Text("Tampilan") },
+    if (appearance) AlertDialog(onDismissRequest = { appearance = false }, title = { Text(bilingual("Tampilan", "Appearance")) },
         text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val themes = listOf("Sistem", "Putih", "Gelap")
             val designs = listOf("Klasik", "Modern")
-            Choice("Tema", theme, themes, true) { setTheme(themes[it]) }
-            Choice("Desain", design, designs, true) { setDesign(designs[it]) }
-        } }, confirmButton = { TextButton(onClick = { appearance = false }) { Text("Selesai") } })
+            val displayThemes = if (FieldLanguage.english) listOf("System", "White", "Dark") else themes
+            val displayDesigns = if (FieldLanguage.english) listOf("Classic", "Modern") else designs
+            val languages = listOf("English", "Bahasa Indonesia")
+            Choice(bilingual("Bahasa", "Language"), languages[if (FieldLanguage.english) 0 else 1], languages, true) { setEnglish(it == 0) }
+            Choice(bilingual("Tema", "Theme"), displayThemes[themes.indexOf(theme).coerceAtLeast(0)], displayThemes, true) { setTheme(themes[it]) }
+            Choice(bilingual("Desain", "Design"), displayDesigns[designs.indexOf(design).coerceAtLeast(0)], displayDesigns, true) { setDesign(designs[it]) }
+        } }, confirmButton = { TextButton(onClick = { appearance = false }) { Text(bilingual("Selesai", "Done")) } })
     Surface(color = FieldColors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().imePadding()) {
             if (modern) {
@@ -111,7 +123,7 @@ private fun FieldConsole(session: FieldSession, state: SessionView, theme: Strin
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("MultiPoll  /  Field", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { appearance = true }) { Text("Tampilan") }
+                        TextButton(onClick = { appearance = true }) { Text(bilingual("Tampilan", "Appearance")) }
                     }
                 }
                 PrimaryTabRow(selectedTabIndex = pane.ordinal) {
@@ -130,7 +142,7 @@ private fun FieldConsole(session: FieldSession, state: SessionView, theme: Strin
                             style = MaterialTheme.typography.headlineSmall)
                         else {
                             ConsoleHeading(pane.title)
-                            TextButton(onClick = { appearance = true }) { Text("Tampilan") }
+                            TextButton(onClick = { appearance = true }) { Text(bilingual("Tampilan", "Appearance")) }
                         }
                         StatusPanel(state)
                         when (pane) {

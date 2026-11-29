@@ -1,6 +1,8 @@
 """Main MDI window and application menus."""
 from __future__ import annotations
 
+from .language import label as localized, tr
+
 import json
 from pathlib import Path
 
@@ -33,17 +35,17 @@ class TrafficWindow(QDialog):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Communication Traffic")
+        self.setWindowTitle(tr('Communication Traffic', 'Lalu Lintas Komunikasi'))
         self.setWindowFlag(Qt.WindowMaximizeButtonHint)
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         from .dialogs import _mono
 
         self.list.setFont(_mono())
-        self.stop_btn = QPushButton("&Stop")
+        self.stop_btn = QPushButton(tr('&Stop', '&Berhenti'))
         self.stop_btn.setCheckable(True)
-        self.stop_btn.toggled.connect(lambda on: self.stop_btn.setText("&Continue" if on else "&Stop"))
-        self.stop_on_error = QCheckBox("S&top on Error")
+        self.stop_btn.toggled.connect(lambda on: self.stop_btn.setText(tr("&Continue", "&Lanjutkan") if on else tr("&Stop", "&Berhenti")))
+        self.stop_on_error = QCheckBox(tr('S&top on Error', '&Stop pada Galat'))
         buttons = QHBoxLayout()
         buttons.addWidget(self.stop_btn)
         buttons.addWidget(self.stop_on_error)
@@ -78,7 +80,7 @@ class TrafficWindow(QDialog):
         QApplication.clipboard().setText("\n".join(i.text() for i in self.list.selectedItems()))
 
     def _save(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save", "commdata.txt", "Modbus comm. data (*.txt)")
+        path, _ = QFileDialog.getSaveFileName(self, tr('Save', 'Simpan'), "commdata.txt", "Modbus comm. data (*.txt)")
         if path:
             Path(path).write_text("\n".join(self.list.item(i).text() for i in range(self.list.count())) + "\n",
                                   encoding="utf-8")
@@ -87,7 +89,7 @@ class TrafficWindow(QDialog):
 class ErrorCountersDialog(QDialog):
     def __init__(self, window: PollWindow, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Error Counters")
+        self.setWindowTitle(tr('Error Counters', 'Counter Kesalahan'))
         st = window.engine.stats(window.poll_id)
         lst = QListWidget()
         lst.addItem(f"{st.tx}\tTransmitted requests")
@@ -128,9 +130,9 @@ class MainWindow(QMainWindow):
         self.workspace_layout.setSpacing(0)
         self.workspace_layout.addWidget(self.mdi, 1)
         self.setCentralWidget(shell)
-        self.conn_label = QLabel("No connection")
+        self.conn_label = QLabel(tr('No connection', 'Tidak ada koneksi'))
         self.statusBar().addPermanentWidget(self.conn_label)
-        self.statusBar().showMessage("For Help, press F1.")
+        self.statusBar().showMessage(tr('For Help, press F1.', 'Untuk Bantuan, tekan F1.'))
         self._build_menus()
         self.rail = self._build_rail()
         self.workspace_layout.insertWidget(0, self.rail)
@@ -167,7 +169,7 @@ class MainWindow(QMainWindow):
         submenu = menu.addMenu(label)
         group = QActionGroup(submenu)
         for choice in choices:
-            action = submenu.addAction(choice)
+            action = submenu.addAction(tr(choice, {"System": "Sistem", "White": "Putih", "Dark": "Gelap", "Classic": "Klasik"}.get(choice, choice)))
             action.setObjectName(f"{key}_{choice.lower()}")
             action.setCheckable(True)
             group.addAction(action)
@@ -190,7 +192,7 @@ class MainWindow(QMainWindow):
         layout = QVBoxLayout(rail)
         layout.setContentsMargins(12, 14, 12, 12)
         layout.setSpacing(2)
-        title = QLabel("Poll controls")
+        title = QLabel(tr('Poll controls', 'Kontrol polling'))
         title.setObjectName("railTitle")
         font = title.font()
         font.setPointSizeF(font.pointSizeF() * 1.3)
@@ -205,7 +207,7 @@ class MainWindow(QMainWindow):
             ("Diagnostics", (self.traffic_act, self.console_act)),
         ):
             layout.addSpacing(12)
-            label = QLabel(caption)
+            label = QLabel(localized(caption))
             label.setObjectName("railSection")
             layout.addWidget(label)
             if caption == "Connection":
@@ -246,52 +248,52 @@ class MainWindow(QMainWindow):
         mb = self.menuBar()
         w = lambda fn: (lambda *_: (win := self.active()) and fn(win))  # noqa: E731
 
-        f = mb.addMenu("&File")
-        self._act(f, "&New", self.new_window, "Ctrl+N")
-        self._act(f, "&Open…", self.open_document, "Ctrl+O")
-        self._act(f, "&Close", lambda: self.mdi.closeActiveSubWindow(), needs_window=True)
-        self._act(f, "&Save", w(lambda x: x.save()), "Ctrl+S", needs_window=True)
-        self._act(f, "Save &As…", w(self._save_as), needs_window=True)
+        f = mb.addMenu(tr('&File', '&Berkas'))
+        self._act(f, tr('&New', '&Baru'), self.new_window, "Ctrl+N")
+        self._act(f, tr('&Open…', '&Buka…'), self.open_document, "Ctrl+O")
+        self._act(f, tr('&Close', '&Tutup'), lambda: self.mdi.closeActiveSubWindow(), needs_window=True)
+        self._act(f, tr('&Save', '&Simpan'), w(lambda x: x.save()), "Ctrl+S", needs_window=True)
+        self._act(f, tr('Save &As…', '&Simpan Sebagai…'), w(self._save_as), needs_window=True)
         f.addSeparator()
-        self._act(f, "Open &Workspace…", self.open_workspace)
-        self._act(f, "Sa&ve Workspace…", self.save_workspace)
+        self._act(f, tr('Open &Workspace…', '&Buka Area Kerja…'), self.open_workspace)
+        self._act(f, tr('Sa&ve Workspace…', '&Simpan Area Kerja…'), self.save_workspace)
         f.addSeparator()
-        self._act(f, "&Print…", w(self._print), "Ctrl+P", needs_window=True)
+        self._act(f, tr('&Print…', '&Cetak…'), w(self._print), "Ctrl+P", needs_window=True)
         f.addSeparator()
-        self._act(f, "E&xit", self.close)
+        self._act(f, tr('E&xit', '&Keluar'), self.close)
 
-        e = mb.addMenu("&Edit")
-        self._act(e, "&Copy", w(lambda x: x.copy_selection()), "Ctrl+C", needs_window=True)
-        self._act(e, "&Paste", w(lambda x: x.paste_aliases()), "Ctrl+V", needs_window=True)
-        self._act(e, "Select &All", w(lambda x: x.table.selectAll()), "Ctrl+A", needs_window=True)
+        e = mb.addMenu(tr('&Edit', '&Sunting'))
+        self._act(e, tr('&Copy', '&Salin'), w(lambda x: x.copy_selection()), "Ctrl+C", needs_window=True)
+        self._act(e, tr('&Paste', '&Tempel'), w(lambda x: x.paste_aliases()), "Ctrl+V", needs_window=True)
+        self._act(e, tr('Select &All', '&Pilih Semua'), w(lambda x: x.table.selectAll()), "Ctrl+A", needs_window=True)
 
-        c = mb.addMenu("&Connection")
-        self.connect_act = self._act(c, "&Connect…", self.connect_dialog, "F3")
-        self.disconnect_act = self._act(c, "&Disconnect", self.disconnect, "F4")
+        c = mb.addMenu(tr('&Connection', '&Koneksi'))
+        self.connect_act = self._act(c, tr('&Connect…', '&Sambung…'), self.connect_dialog, "F3")
+        self.disconnect_act = self._act(c, tr('&Disconnect', '&Putuskan'), self.disconnect, "F4")
         c.addSeparator()
-        auto = c.addMenu("Auto Connect")
-        self.auto_act = self._act(auto, "&Enable at startup", self._toggle_auto, checkable=True)
+        auto = c.addMenu(tr('Auto Connect', 'Sambung Otomatis'))
+        self.auto_act = self._act(auto, tr('&Enable at startup', '&Aktifkan saat startup'), self._toggle_auto, checkable=True)
         self.auto_act.setChecked(self.qsettings.value("auto_connect", False, type=bool))
-        self._act(c, "&Quick Connect", self.quick_connect, "F5")
+        self._act(c, tr('&Quick Connect', '&Sambung Cepat'), self.quick_connect, "F5")
 
-        s = mb.addMenu("&Poll")
-        self.setup_act = self._act(s, "Poll &Setup…", w(lambda x: x.open_definition()), "F8", needs_window=True)
-        self.once_act = self._act(s, "Read/Write &Once", w(lambda x: x.read_once()), "F6", needs_window=True)
-        self.enabled_act = self._act(s, "Polling &Enabled", w(lambda x: x.set_enabled(self.enabled_act.isChecked())),
+        s = mb.addMenu(tr('&Poll', '&Polling'))
+        self.setup_act = self._act(s, tr('Poll &Setup…', '&Pengaturan polling…'), w(lambda x: x.open_definition()), "F8", needs_window=True)
+        self.once_act = self._act(s, tr('Read/Write &Once', '&Baca/Tulis Sekali'), w(lambda x: x.read_once()), "F6", needs_window=True)
+        self.enabled_act = self._act(s, tr('Polling &Enabled', '&Polling Diaktifkan'), w(lambda x: x.set_enabled(self.enabled_act.isChecked())),
                                      "Shift+F6", checkable=True, needs_window=True)
         s.addSeparator()
-        self._act(s, "&Use as Default", w(self._use_as_default), needs_window=True)
+        self._act(s, tr('&Use as Default', '&Gunakan Sebagai Baku'), w(self._use_as_default), needs_window=True)
 
-        fn = mb.addMenu("&Write")
-        for fc, text, key in ((FC.WRITE_SINGLE_COIL, "0&5: Write Single Coil…", "Alt+F5"),
-                              (FC.WRITE_SINGLE_REGISTER, "0&6: Write Single Register…", "Alt+F6"),
-                              (FC.WRITE_MULTIPLE_COILS, "15: Write &Coils…", "Alt+F7"),
-                              (FC.WRITE_MULTIPLE_REGISTERS, "16: Write &Registers…", "Alt+F8"),
-                              (FC.MASK_WRITE_REGISTER, "22: &Mask Write Register…", None),
-                              (FC.READ_WRITE_MULTIPLE_REGISTERS, "2&3: Read/Write Registers…", None)):
+        fn = mb.addMenu(tr('&Write', '&Tulis'))
+        for fc, text, key in ((FC.WRITE_SINGLE_COIL, tr("0&5: Write Single Coil…", "&05: Tulis satu coil…"), "Alt+F5"),
+                              (FC.WRITE_SINGLE_REGISTER, tr("0&6: Write Single Register…", "&06: Tulis Register Tunggal…"), "Alt+F6"),
+                              (FC.WRITE_MULTIPLE_COILS, tr("15: Write &Coils…", "&15: Tulis Coils…"), "Alt+F7"),
+                              (FC.WRITE_MULTIPLE_REGISTERS, tr("16: Write &Registers…", "&16: Tulis Register…"), "Alt+F8"),
+                              (FC.MASK_WRITE_REGISTER, tr("22: &Mask Write Register…", "&22: Tulis register dengan mask…"), None),
+                              (FC.READ_WRITE_MULTIPLE_REGISTERS, tr("2&3: Read/Write Registers…", "&23: Baca/Tulis Register…"), None)):
             self._act(fn, text, w(lambda x, fc=fc: x.open_function(fc)), key, needs_window=True)
 
-        d = mb.addMenu("&Display")
+        d = mb.addMenu(tr('&Display', '&Format tampilan'))
         group = QActionGroup(self)
         self.fmt_actions: dict[DisplayFormat, QAction] = {}
         keys = {DisplayFormat.SIGNED: "Alt+Shift+S", DisplayFormat.UNSIGNED: "Alt+Shift+U",
@@ -303,37 +305,48 @@ class MainWindow(QMainWindow):
             self.fmt_actions[fmt] = a
         d.addSeparator()
         addr_group = QActionGroup(self)
-        self.plc_act = self._act(d, "&PLC Addresses (Base 1)", w(lambda x: x.set_plc_addresses(True)),
+        self.plc_act = self._act(d, tr('&PLC Addresses (Base 1)', '&Alamat PLC (Base 1)'), w(lambda x: x.set_plc_addresses(True)),
                                  checkable=True, needs_window=True)
-        self.proto_act = self._act(d, "P&rotocol Addresses (Base 0)", w(lambda x: x.set_plc_addresses(False)),
+        self.proto_act = self._act(d, tr('P&rotocol Addresses (Base 0)', '&Alamat Protokol (Base 0)'), w(lambda x: x.set_plc_addresses(False)),
                                    checkable=True, needs_window=True)
         addr_group.addAction(self.plc_act)
         addr_group.addAction(self.proto_act)
 
-        tools = mb.addMenu("&Tools")
-        self.console_act = self._act(tools, "&Frame Console…", self.test_center, "Alt+T")
-        self.traffic_act = self._act(tools, "&Communication Traffic…", self.show_traffic)
+        tools = mb.addMenu(tr('&Tools', '&Perkakas'))
+        self.console_act = self._act(tools, tr('&Frame Console…', '&Konsol frame…'), self.test_center, "Alt+T")
+        self.traffic_act = self._act(tools, tr('&Communication Traffic…', '&Komunikasi Lalu Lintas …'), self.show_traffic)
         tools.addSeparator()
-        self._act(tools, "&Error Counters", w(lambda x: ErrorCountersDialog(x, self).exec()), "F11", needs_window=True)
-        self._act(tools, "&Reset Counters", w(lambda x: x.reset_counters()), "F12", needs_window=True)
+        self._act(tools, tr('&Error Counters', '&Counter Kesalahan'), w(lambda x: ErrorCountersDialog(x, self).exec()), "F11", needs_window=True)
+        self._act(tools, tr('&Reset Counters', '&Nolkan penghitung'), w(lambda x: x.reset_counters()), "F12", needs_window=True)
         tools.addSeparator()
-        self._act(tools, "Start &Log…", w(lambda x: x.start_log()), "Alt+L", needs_window=True)
-        self._act(tools, "Stop L&ogging", w(lambda x: x.stop_log()), "Alt+O", needs_window=True)
+        self._act(tools, tr('Start &Log…', '&Mulai Log…'), w(lambda x: x.start_log()), "Alt+L", needs_window=True)
+        self._act(tools, tr('Stop L&ogging', '&Berhenti Pencatatan'), w(lambda x: x.stop_log()), "Alt+O", needs_window=True)
 
-        v = mb.addMenu("&View")
-        self._appearance_menu(v, "&Theme", "theme", THEMES)
-        self._appearance_menu(v, "&Design", "design", DESIGNS)
+        v = mb.addMenu(tr('&View', '&Tampilan'))
+        self.language_menu = language = v.addMenu(tr("Language", "Bahasa"))
+        for code, label in (("en", "English"), ("id", "Bahasa Indonesia")):
+            action = language.addAction(label)
+            action.setCheckable(True)
+            action.setChecked(self.qsettings.value("language", "en") == code)
+            def select_language(_, selected=code):
+                self.qsettings.setValue("language", selected)
+                for item in language.actions():
+                    item.setChecked(item.text() == ("English" if selected == "en" else "Bahasa Indonesia"))
+                QMessageBox.information(self, "MultiPoll Studio", "Restart MultiPoll Studio to use English." if selected == "en" else "Mulai ulang MultiPoll Studio untuk memakai bahasa Indonesia.")
+            action.triggered.connect(select_language)
+        self._appearance_menu(v, tr('&Theme', '&Tema'), "theme", THEMES)
+        self._appearance_menu(v, tr('&Design', '&Desain'), "design", DESIGNS)
         v.addSeparator()
-        tb = self._act(v, "&Status Bar", lambda on: self.statusBar().setVisible(on), checkable=True)
+        tb = self._act(v, tr('&Status Bar', '&Bilah Status'), lambda on: self.statusBar().setVisible(on), checkable=True)
         tb.setChecked(True)
-        self._act(v, "&Always On Top", self._always_on_top, checkable=True)
+        self._act(v, tr('&Always On Top', '&Selalu Di Atas'), self._always_on_top, checkable=True)
 
-        win = mb.addMenu("&Window")
-        self._act(win, "&Cascade", self.mdi.cascadeSubWindows)
-        self._act(win, "&Tile", self.mdi.tileSubWindows)
+        win = mb.addMenu(tr('&Window', '&Jendela'))
+        self._act(win, tr('&Cascade', '&Susun bertumpuk'), self.mdi.cascadeSubWindows)
+        self._act(win, tr('&Tile', '&Ubin'), self.mdi.tileSubWindows)
 
-        h = mb.addMenu("&Help")
-        self._act(h, "&About MultiPoll Studio…", self.about)
+        h = mb.addMenu(tr('&Help', '&Bantuan'))
+        self._act(h, tr('&About MultiPoll Studio…', '&Tentang MultiPoll Studio…'), self.about)
         self._sync_actions()
 
     # -- windows -------------------------------------------------------------------------
@@ -365,7 +378,7 @@ class MainWindow(QMainWindow):
         return win
 
     def open_document(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Open", "", DOC_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, tr('Open', 'Buka'), "", DOC_FILTER)
         if path:
             self.open_path(path)
 
@@ -380,12 +393,12 @@ class MainWindow(QMainWindow):
         return win
 
     def _save_as(self, win: PollWindow) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save As", win.path or win.untitled_name + ".mpoll", DOC_FILTER)
+        path, _ = QFileDialog.getSaveFileName(self, tr('Save As', 'Simpan Sebagai'), win.path or win.untitled_name + ".mpoll", DOC_FILTER)
         if path:
             win.save(path)
 
     def save_workspace(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save workspace", "workspace.mpollw", WORKSPACE_FILTER)
+        path, _ = QFileDialog.getSaveFileName(self, tr('Save workspace', 'Simpan area kerja'), "workspace.mpollw", WORKSPACE_FILTER)
         if not path:
             return
         entries = []
@@ -398,7 +411,7 @@ class MainWindow(QMainWindow):
         Path(path).write_text(json.dumps(data, indent=2), encoding="utf-8")
 
     def open_workspace(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Open workspace", "", WORKSPACE_FILTER)
+        path, _ = QFileDialog.getOpenFileName(self, tr('Open workspace', 'Buka area kerja'), "", WORKSPACE_FILTER)
         if path:
             self.load_workspace(path)
 
@@ -451,11 +464,11 @@ class MainWindow(QMainWindow):
     def disconnect(self) -> None:
         self.engine.stop()
         for win in self.windows():
-            win.error_line.setText(Status.NO_CONNECTION.text)
+            win.error_line.setText(localized(Status.NO_CONNECTION.text))
 
     def _connection_changed(self, up: bool, text: str) -> None:
-        self.conn_label.setText(text if up else f"No connection — {text}")
-        self.link_status.setText(f"Connected\n{text}" if up else self.conn_label.text())
+        self.conn_label.setText(text if up else tr("No connection", "Tidak ada koneksi") + " — " + text)
+        self.link_status.setText(tr("Connected", "Terhubung") + "\n" + text if up else self.conn_label.text())
         if not up:
             self.traffic.error(text)
         self._sync_actions()
@@ -479,7 +492,7 @@ class MainWindow(QMainWindow):
         self.show()
 
     def about(self) -> None:
-        QMessageBox.about(self, "About MultiPoll Studio",
+        QMessageBox.about(self, tr('About MultiPoll Studio', 'Tentang MultiPoll Studio'),
                           f"<b>MultiPoll Studio {__version__}</b><br>Open-source Modbus master test tool.<br>"
                           "Licensed under the GNU GPL v3 or later.")
 
