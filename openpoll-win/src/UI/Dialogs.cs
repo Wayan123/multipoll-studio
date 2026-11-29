@@ -141,7 +141,7 @@ namespace MultiPollStudio.UI
 
         public ConnectionDialog(ConnectionSettings s)
         {
-            Text = "Connection Setup";
+            Text = Lang.Text("Connection Setup", "Pengaturan koneksi");
             _kind = Ui.Combo(ConnectionKindInfo.Labels, (int)s.Kind, width: 260);
             var ports = SerialPort.GetPortNames().OrderBy(p => p.Length).ThenBy(p => p).ToList();
             _port = Ui.Combo(ports.Cast<object>(), 0, editable: true, width: 110);
@@ -149,20 +149,20 @@ namespace MultiPollStudio.UI
             _baud = Ui.Combo(new object[] { 300, 600, 1200, 2400, 4800, 9600, 14400, 19200, 38400, 57600, 115200, 230400 }, 5, true, 110);
             _baud.Text = s.BaudRate.ToString(CultureInfo.InvariantCulture);
             _databits = Ui.Combo(new object[] { 7, 8 }, s.DataBits == 7 ? 0 : 1, width: 110);
-            _parity = Ui.Combo(new object[] { "None", "Even", "Odd" }, Math.Max(0, Array.IndexOf(Parities, s.Parity)), width: 110);
+            _parity = Ui.Combo(new object[] { Lang.Text("None", "Tidak ada"), Lang.Text("Even", "Genap"), Lang.Text("Odd", "Ganjil") }, Math.Max(0, Array.IndexOf(Parities, s.Parity)), width: 110);
             _stopbits = Ui.Combo(new object[] { 1, 2 }, s.StopBits == StopBits.Two ? 1 : 0, width: 110);
-            _serialBox = Ui.Group("Serial Settings", Ui.Form("Port:", _port, "Baud:", _baud, "Data bits:", _databits,
-                                                           "Parity:", _parity, "Stop bits:", _stopbits));
+            _serialBox = Ui.Group(Lang.Text("Serial Settings", "Pengaturan Serial"), Ui.Form("Port:", _port, "Baud:", _baud, Lang.Text("Data bits:", "Bit data:"), _databits,
+                                                           Lang.Text("Parity:", "Paritas:"), _parity, Lang.Text("Stop bits:", "Bit stop:"), _stopbits));
             _rtu = new RadioButton { Text = "RTU", AutoSize = true, Checked = s.Mode == SerialMode.Rtu };
             _ascii = new RadioButton { Text = "ASCII", AutoSize = true, Checked = s.Mode == SerialMode.Ascii };
             _modeBox = Ui.Group("Mode", Ui.Row(_rtu, _ascii));
             _host = new TextBox { Text = s.Host, Width = 150 };
             _tcpPort = Ui.Num(1, 65535, s.TcpPort);
             _connectTimeout = Ui.Num(100, 60000, s.ConnectTimeoutMs);
-            _netBox = Ui.Group("Remote Server", Ui.Form("IP Address:", _host, "Port:", _tcpPort, "Connect Timeout [ms]:", _connectTimeout));
+            _netBox = Ui.Group(Lang.Text("Remote Server", "Server Jauh"), Ui.Form(Lang.Text("IP Address:", "Alamat IP:"), _host, "Port:", _tcpPort, Lang.Text("Connect Timeout [ms]:", "Hubungkan Timeout [ms]:"), _connectTimeout));
             _responseTimeout = Ui.Num(10, 60000, s.ResponseTimeoutMs);
             _delay = Ui.Num(0, 60000, s.DelayBetweenPollsMs);
-            var suggest = Ui.Button("Suggest", (o, e) =>
+            var suggest = Ui.Button(Lang.Text("Suggest", "Saran"), (o, e) =>
             {
                 int baud;
                 if (!int.TryParse(_baud.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out baud) || baud <= 0) return;
@@ -171,14 +171,14 @@ namespace MultiPollStudio.UI
                 _responseTimeout.Value = Math.Max(_responseTimeout.Minimum, Math.Min(_responseTimeout.Maximum, ms));
             });
             suggest.MinimumSize = new Size(60, 24);
-            new ToolTip().SetToolTip(suggest, "Serial: wire time of a full 125-register read at this baud, plus device turnaround, doubled for USB latency");
-            var timing = Ui.Group("Timing", Ui.Form("Response Timeout [ms]:", Ui.Row(_responseTimeout, suggest), "Delay Between Polls [ms]:", _delay));
-            _rtsToggle = new CheckBox { Text = "RTS Toggle", AutoSize = true, Checked = s.RtsToggle };
+            new ToolTip().SetToolTip(suggest, Lang.Text("Serial: wire time of a full 125-register read at this baud, plus device turnaround, doubled for USB latency", "Serial: waktu kawat penuh 125-register dibaca di baud ini, ditambah device turnaround, dua kali lipat untuk latensi USB"));
+            var timing = Ui.Group(Lang.Text("Timing", "Waktu"), Ui.Form(Lang.Text("Response Timeout [ms]:", "Respon Timeout [ms]:"), Ui.Row(_responseTimeout, suggest), Lang.Text("Delay Between Polls [ms]:", "Jeda antarpolling [ms]:"), _delay));
+            _rtsToggle = new CheckBox { Text = Lang.Text("RTS Toggle", "Alihkan RTS"), AutoSize = true, Checked = s.RtsToggle };
             _rtsDelay = Ui.Num(0, 1000, s.RtsDisableDelayMs, 70);
-            _dsr = new CheckBox { Text = "DSR flow control", AutoSize = true, Checked = s.DsrFlow };
-            _cts = new CheckBox { Text = "CTS flow control", AutoSize = true, Checked = s.CtsFlow };
-            _echo = new CheckBox { Text = "Remove Echo", AutoSize = true, Checked = s.RemoveEcho };
-            _advBox = Ui.Group("Advanced (serial)", Ui.Form(null, _rtsToggle, "RTS disable delay [ms]:", _rtsDelay,
+            _dsr = new CheckBox { Text = Lang.Text("DSR flow control", "Kendali aliran DSR"), AutoSize = true, Checked = s.DsrFlow };
+            _cts = new CheckBox { Text = Lang.Text("CTS flow control", "Kontrol aliran CTS"), AutoSize = true, Checked = s.CtsFlow };
+            _echo = new CheckBox { Text = Lang.Text("Remove Echo", "Hapus Echo"), AutoSize = true, Checked = s.RemoveEcho };
+            _advBox = Ui.Group(Lang.Text("Advanced (serial)", "Lanjutan (serial)"), Ui.Form(null, _rtsToggle, Lang.Text("RTS disable delay [ms]:", "RTS menonaktifkan delay [ms]:"), _rtsDelay,
                                                             null, _dsr, null, _cts, null, _echo));
 
             var grid = new TableLayoutPanel { ColumnCount = 2, AutoSize = true, Dock = DockStyle.Top };
@@ -191,11 +191,11 @@ namespace MultiPollStudio.UI
 
             var ok = Ui.Button("OK", null);
             ok.DialogResult = DialogResult.OK;
-            var cancel = Ui.Button("Cancel", null);
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
-            Ui.Stack(this, new Control[] { Ui.Form("Connection:", _kind), grid }, ok, cancel);
+            Ui.Stack(this, new Control[] { Ui.Form(Lang.Text("Connection:", "Koneksi:"), _kind), grid }, ok, cancel);
             _kind.SelectedIndexChanged += (o, e) => Sync();
             Sync();
         }
@@ -249,32 +249,32 @@ namespace MultiPollStudio.UI
 
         public DefinitionDialog(PollDefinition d, ViewOptions v, Action<PollDefinition, ViewOptions> apply, Action once)
         {
-            Text = "Poll Setup";
+            Text = Lang.Text("Poll Setup", "Pengaturan polling");
             _apply = apply;
             _once = once;
             _baseView = v;
             _slave = Ui.Num(0, 255, d.SlaveId);
             _function = Ui.Combo(Addressing.FunctionLabels, d.Function - 1, width: 230);
-            _plc = new CheckBox { Text = "PLC Addresses (Base 1)", AutoSize = true, Checked = v.PlcAddresses };
+            _plc = new CheckBox { Text = Lang.Text("PLC Addresses (Base 1)", "Alamat PLC (Base 1)"), AutoSize = true, Checked = v.PlcAddresses };
             _address = Ui.Num(0, 65536, d.Address + (v.PlcAddresses ? 1 : 0));
             _quantity = Ui.Num(1, Pdu.MaxReadBits, d.Quantity);
             _scan = Ui.Num(1, 3600000, d.ScanRateMs, 100);
-            _enabled = new CheckBox { Text = "Polling enabled", AutoSize = true, Checked = d.Enabled };
+            _enabled = new CheckBox { Text = Lang.Text("Polling enabled", "Polling diaktifkan"), AutoSize = true, Checked = d.Enabled };
             _rows = Ui.Combo(ViewOptions.RowChoices.Cast<object>(), Math.Max(0, Array.IndexOf(ViewOptions.RowChoices, v.Rows)), width: 80);
             _display = Ui.Combo(Ui.FormatChoices(v.Display), Ui.FormatIndex(v.Display), width: 220);
-            _hideAlias = new CheckBox { Text = "Hide Alias Columns", AutoSize = true, Checked = v.HideAlias };
-            _addrInCell = new CheckBox { Text = "Address in Cell", AutoSize = true, Checked = v.AddressInCell };
+            _hideAlias = new CheckBox { Text = Lang.Text("Hide Alias Columns", "Sembunyikan Kolom Alias"), AutoSize = true, Checked = v.HideAlias };
+            _addrInCell = new CheckBox { Text = Lang.Text("Address in Cell", "Alamat dalam Sel"), AutoSize = true, Checked = v.AddressInCell };
             _plc.CheckedChanged += (o, e) =>
                 _address.Value = Math.Max(_address.Minimum, Math.Min(_address.Maximum, _address.Value + (_plc.Checked ? 1 : -1)));
 
-            var form = Ui.Form("Unit ID:", _slave, "Function:", _function, "Address:", _address, null, _plc,
-                               "Quantity:", _quantity, "Interval [ms]:", _scan, null, _enabled);
-            var view = Ui.Group("View", Ui.Form("Rows:", _rows, "Display:", _display, null, _hideAlias, null, _addrInCell));
+            var form = Ui.Form(Lang.Text("Unit ID:", "ID unit:"), _slave, Lang.Text("Function:", "Fungsi:"), _function, Lang.Text("Address:", "Alamat:"), _address, null, _plc,
+                               Lang.Text("Quantity:", "Kuantitas:"), _quantity, "Interval [ms]:", _scan, null, _enabled);
+            var view = Ui.Group(Lang.Text("View", "Tampilan"), Ui.Form(Lang.Text("Rows:", "Baris:"), _rows, Lang.Text("Display:", "Tampilan:"), _display, null, _hideAlias, null, _addrInCell));
             var ok = Ui.Button("OK", (o, e) => { if (Apply()) { DialogResult = DialogResult.OK; } });
-            var cancel = Ui.Button("Cancel", null);
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
-            var apply_ = Ui.Button("&Apply", (o, e) => Apply());
-            var onceBtn = Ui.Button("&Read Once", (o, e) => { if (Apply()) _once(); });
+            var apply_ = Ui.Button(Lang.Text("&Apply", "&Terapkan"), (o, e) => Apply());
+            var onceBtn = Ui.Button(Lang.Text("&Read Once", "&Baca Sekali"), (o, e) => { if (Apply()) _once(); });
             AcceptButton = ok;
             CancelButton = cancel;
             Ui.Stack(this, new Control[] { form, view }, ok, cancel, apply_, onceBtn);
@@ -336,9 +336,9 @@ namespace MultiPollStudio.UI
             Plc = plc;
             Slave = Ui.Num(0, 255, slave);
             Address = Ui.Num(0, 65536, address + (plc ? 1 : 0));
-            AddField("Slave ID:", Slave);
-            AddField(plc ? "Address (base 1):" : "Address:", Address);
-            SendButton = Ui.Button("&Send", (o, e) => Send());
+            AddField(Lang.Text("Slave ID:", "ID unit:"), Slave);
+            AddField(plc ? Lang.Text("Address (base 1):", "Alamat (basis 1):") : Lang.Text("Address:", "Alamat:"), Address);
+            SendButton = Ui.Button(Lang.Text("&Send", "&Kirim"), (o, e) => Send());
         }
 
         protected void AddField(string label, Control c) { _form.Add(label); _form.Add(c); }
@@ -347,13 +347,13 @@ namespace MultiPollStudio.UI
         /// <summary>Call at the end of the derived constructor.</summary>
         protected void Build()
         {
-            var close = Ui.Button("Close", null);
+            var close = Ui.Button(Lang.Text("Close", "Tutup"), null);
             close.DialogResult = DialogResult.Cancel;
             CancelButton = close;
             AcceptButton = SendButton;
             var rows = new List<Control> { Ui.Form(_form.ToArray()) };
             rows.AddRange(_rows);
-            rows.Add(Ui.Group("Result", ResultLabel));
+            rows.Add(Ui.Group(Lang.Text("Result", "Hasil"), ResultLabel));
             rows.Add(CloseOnOk);
             Ui.Stack(this, rows.ToArray(), SendButton, close);
         }
@@ -361,7 +361,7 @@ namespace MultiPollStudio.UI
         protected int ProtocolAddress(NumericUpDown n)
         {
             int a = (int)n.Value - (Plc ? 1 : 0);
-            if (a < 0 || a > 0xFFFF) throw new FormatException("Address out of range");
+            if (a < 0 || a > 0xFFFF) throw new FormatException(Lang.Text("Address out of range", "Alamat di luar jangkauan"));
             return a;
         }
 
@@ -379,7 +379,7 @@ namespace MultiPollStudio.UI
             }
             if (Confirm.Enabled && !Confirm.Ask(this, Text, (int)Slave.Value, pdu)) return;
             SendButton.Enabled = false;
-            ResultLabel.Text = "Sending…";
+            ResultLabel.Text = Lang.Text("Sending…", "Mengirim…");
             try
             {
                 object r = await Engine.Write((int)Slave.Value, pdu);
@@ -400,15 +400,15 @@ namespace MultiPollStudio.UI
 
     sealed class WriteSingleCoilDialog : WriteDialog
     {
-        readonly RadioButton _on = new RadioButton { Text = "On", AutoSize = true };
-        readonly RadioButton _off = new RadioButton { Text = "Off", AutoSize = true };
-        readonly CheckBox _fc15 = new CheckBox { Text = "Use 15: Write multiple coils", AutoSize = true };
+        readonly RadioButton _on = new RadioButton { Text = Lang.Text("On", "Nyala"), AutoSize = true };
+        readonly RadioButton _off = new RadioButton { Text = Lang.Text("Off", "Mati"), AutoSize = true };
+        readonly CheckBox _fc15 = new CheckBox { Text = Lang.Text("Use 15: Write multiple coils", "Gunakan 15: Tulis beberapa kumparan"), AutoSize = true };
 
         public WriteSingleCoilDialog(PollEngine e, int slave, int address, bool plc, int value)
-            : base("05: Write Single Coil", e, slave, address, plc)
+            : base(Lang.Text("05: Write Single Coil", "05: Tulis satu coil"), e, slave, address, plc)
         {
             (value != 0 ? _on : _off).Checked = true;
-            AddField("Value:", Ui.Row(_on, _off));
+            AddField(Lang.Text("Value:", "Nilai:"), Ui.Row(_on, _off));
             AddRow(_fc15);
             Build();
         }
@@ -424,15 +424,15 @@ namespace MultiPollStudio.UI
     {
         readonly ComboBox _fmt;
         readonly TextBox _value = new TextBox { Width = 160 };
-        readonly CheckBox _fc16 = new CheckBox { Text = "Use 16: Write multiple registers", AutoSize = true };
+        readonly CheckBox _fc16 = new CheckBox { Text = Lang.Text("Use 16: Write multiple registers", "Gunakan 16: Tulis beberapa register"), AutoSize = true };
 
         public WriteRegisterDialog(PollEngine e, int slave, int address, bool plc, DisplayFormat fmt, string value)
-            : base("06: Write Single Register", e, slave, address, plc)
+            : base(Lang.Text("06: Write Single Register", "06: Tulis Register Tunggal"), e, slave, address, plc)
         {
             _fmt = Ui.Combo(Ui.FormatChoices(fmt), Ui.FormatIndex(fmt), width: 220);
             if (value != null) _value.Text = value;
             AddField("Format:", _fmt);
-            AddField("Value:", _value);
+            AddField(Lang.Text("Value:", "Nilai:"), _value);
             AddRow(_fc16);
             _fmt.SelectedIndexChanged += (o, ev) => Sync();
             Sync();
@@ -474,11 +474,11 @@ namespace MultiPollStudio.UI
             Fmt = Ui.Combo(new object[] { DisplayFormat.Signed, DisplayFormat.Unsigned, DisplayFormat.Hex, DisplayFormat.Binary }, 0, width: 120);
             Values = (initial ?? new int[0]).Take(quantity).ToList();
             while (Values.Count < quantity) Values.Add(0);
-            AddField("Quantity:", Quantity);
+            AddField(Lang.Text("Quantity:", "Kuantitas:"), Quantity);
             if (!bits) AddField("Format:", Fmt);
             AddRow(List);
-            AddRow(Ui.Row(Ui.Button("&Edit", (o, ev) => EditSelected()), Ui.Button("&Open", (o, ev) => OpenFile()),
-                          Ui.Button("S&ave", (o, ev) => SaveFile())));
+            AddRow(Ui.Row(Ui.Button(Lang.Text("&Edit", "&Sunting"), (o, ev) => EditSelected()), Ui.Button(Lang.Text("&Open", "&Buka"), (o, ev) => OpenFile()),
+                          Ui.Button(Lang.Text("S&ave", "&Simpan"), (o, ev) => SaveFile())));
             List.DoubleClick += (o, ev) => EditSelected();
             Quantity.ValueChanged += (o, ev) => ResizeValues((int)Quantity.Value);
             Fmt.SelectedIndexChanged += (o, ev) => Refill();
@@ -512,7 +512,7 @@ namespace MultiPollStudio.UI
             var rows = List.SelectedIndices.Cast<int>().ToList();
             if (rows.Count == 0) rows.Add(0);
             string current = _bits ? Values[rows[0]].ToString() : Show(Values[rows[0]], CurrentFormat);
-            string text = InputBox.Show(this, "Enter Value", "Value:", current);
+            string text = InputBox.Show(this, "Enter Value", Lang.Text("Value:", "Nilai:"), current);
             if (text == null) return;
             try
             {
@@ -536,7 +536,7 @@ namespace MultiPollStudio.UI
                     var vals = File.ReadAllText(d.FileName).Split((char[])null, StringSplitOptions.RemoveEmptyEntries)
                         .Select(t => t.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ? Convert.ToInt32(t.Substring(2), 16) : int.Parse(t, CultureInfo.InvariantCulture))
                         .ToList();
-                    if (vals.Count == 0) throw new FormatException("file contains no values");
+                    if (vals.Count == 0) throw new FormatException(Lang.Text("file contains no values", "berkas tidak berisi nilai"));
                     Values = vals.Take((int)Quantity.Maximum).ToList();
                     Quantity.Value = Values.Count;
                     Refill();
@@ -558,7 +558,7 @@ namespace MultiPollStudio.UI
     sealed class WriteCoilsDialog : ValueListDialog
     {
         public WriteCoilsDialog(PollEngine e, int slave, int address, bool plc, int quantity, int[] initial)
-            : base("15: Write Multiple Coils", e, slave, address, plc, quantity, initial, true, Pdu.MaxWriteBits) { Build(); }
+            : base(Lang.Text("15: Write Multiple Coils", "15: Tulis Coil Multipel"), e, slave, address, plc, quantity, initial, true, Pdu.MaxWriteBits) { Build(); }
 
         protected override byte[] BuildPdu() { return Pdu.WriteMultipleCoils(ProtocolAddress(Address), Values); }
     }
@@ -566,7 +566,7 @@ namespace MultiPollStudio.UI
     sealed class WriteRegistersDialog : ValueListDialog
     {
         public WriteRegistersDialog(PollEngine e, int slave, int address, bool plc, int quantity, int[] initial)
-            : base("16: Write Multiple Registers", e, slave, address, plc, quantity, initial, false, Pdu.MaxWriteRegisters) { Build(); }
+            : base(Lang.Text("16: Write Multiple Registers", "16: Tulis Beberapa Register"), e, slave, address, plc, quantity, initial, false, Pdu.MaxWriteRegisters) { Build(); }
 
         protected override byte[] BuildPdu() { return Pdu.WriteMultipleRegisters(ProtocolAddress(Address), Values); }
     }
@@ -577,13 +577,13 @@ namespace MultiPollStudio.UI
         readonly ListBox _readResult = new ListBox { Width = 300, Height = 100, IntegralHeight = false };
 
         public ReadWriteRegistersDialog(PollEngine e, int slave, int address, bool plc, int quantity, int[] initial)
-            : base("23: Read/Write Multiple Registers", e, slave, address, plc, quantity, initial, false, Pdu.MaxRwWriteRegisters)
+            : base(Lang.Text("23: Read/Write Multiple Registers", "23: Baca/Tulis Register Multiple"), e, slave, address, plc, quantity, initial, false, Pdu.MaxRwWriteRegisters)
         {
             _readAddress = Ui.Num(0, 65536, (int)Address.Value);
             _readQuantity = Ui.Num(1, Pdu.MaxRwReadRegisters, Math.Min(quantity, Pdu.MaxRwReadRegisters));
-            AddField("Read Address:", _readAddress);
-            AddField("Read Quantity:", _readQuantity);
-            AddRow(Ui.Group("Read Result", _readResult));
+            AddField(Lang.Text("Read Address:", "Alamat baca:"), _readAddress);
+            AddField(Lang.Text("Read Quantity:", "Jumlah baca:"), _readQuantity);
+            AddRow(Ui.Group(Lang.Text("Read Result", "Hasil Baca"), _readResult));
             Build();
         }
 
@@ -607,10 +607,10 @@ namespace MultiPollStudio.UI
         readonly TextBox _and = new TextBox { Text = "FFFF", Width = 80 };
         readonly TextBox _or = new TextBox { Text = "0000", Width = 80 };
 
-        public MaskWriteDialog(PollEngine e, int slave, int address, bool plc) : base("22: Mask Write Register", e, slave, address, plc)
+        public MaskWriteDialog(PollEngine e, int slave, int address, bool plc) : base(Lang.Text("22: Mask Write Register", "22: Penulisan Register Mask"), e, slave, address, plc)
         {
-            AddField("AND Mask (hex):", _and);
-            AddField("OR Mask (hex):", _or);
+            AddField(Lang.Text("AND Mask (hex):", "Mask AND (heksadesimal):"), _and);
+            AddField(Lang.Text("OR Mask (hex):", "Mask OR (heksadesimal):"), _or);
             AddRow(new Label { Text = "Result = (Current AND And_Mask) OR (Or_Mask AND (NOT And_Mask))", AutoSize = true });
             Build();
         }
@@ -627,22 +627,22 @@ namespace MultiPollStudio.UI
     sealed class LogDialog : AppearanceForm
     {
         readonly TextBox _path = new TextBox { Text = "logfile.csv", Width = 260 };
-        readonly CheckBox _each = new CheckBox { Text = "Each Read", AutoSize = true, Checked = true };
+        readonly CheckBox _each = new CheckBox { Text = Lang.Text("Each Read", "Setiap pembacaan"), AutoSize = true, Checked = true };
         readonly NumericUpDown _rate = Ui.Num(1, 86400, 1, 70);
         readonly ComboBox _delim = Ui.Combo(new object[] { "Fixed Width", "Comma (CSV)", "Tab" }, 1, width: 120);
         readonly ComboBox _time = Ui.Combo(new object[] { "Local time with UTC offset", "UTC (Z)" }, width: 200);
-        readonly CheckBox _errors = new CheckBox { Text = "Log Errors (row with status, no values)", AutoSize = true, Checked = true };
-        readonly CheckBox _changed = new CheckBox { Text = "Log if data changed only", AutoSize = true };
+        readonly CheckBox _errors = new CheckBox { Text = Lang.Text("Log Errors (row with status, no values)", "Log Error (baris dengan status, tanpa nilai)"), AutoSize = true, Checked = true };
+        readonly CheckBox _changed = new CheckBox { Text = Lang.Text("Log if data changed only", "Log jika data hanya berubah"), AutoSize = true };
         readonly NumericUpDown _deadband = Ui.Num(0, 65535, 0, 70);
         readonly NumericUpDown _heartbeat = Ui.Num(0, 86400, 60, 70);
-        readonly ComboBox _rotation = Ui.Combo(new object[] { "None", "New file every day", "New file at size limit" }, width: 200);
+        readonly ComboBox _rotation = Ui.Combo(new object[] { Lang.Text("None", "Tidak ada"), "New file every day", "New file at size limit" }, width: 200);
         readonly NumericUpDown _sizeMb = Ui.Num(1, 2048, 10, 70);
         readonly NumericUpDown _keep = Ui.Num(0, 10000, 30, 70);
-        readonly CheckBox _raw = new CheckBox { Text = "Raw register values (ignore tag scaling)", AutoSize = true };
+        readonly CheckBox _raw = new CheckBox { Text = Lang.Text("Raw register values (ignore tag scaling)", "Nilai register mentah (abaikan skala tag)"), AutoSize = true };
 
         public LogDialog()
         {
-            Text = "Log Setup";
+            Text = Lang.Text("Log Setup", "Penyiapan Log");
             _each.CheckedChanged += (o, e) => Sync();
             _changed.CheckedChanged += (o, e) => Sync();
             _rotation.SelectedIndexChanged += (o, e) => Sync();
@@ -654,15 +654,15 @@ namespace MultiPollStudio.UI
             browse.MinimumSize = new Size(30, 24);
             var ok = Ui.Button("OK", null);
             ok.DialogResult = DialogResult.OK;
-            var cancel = Ui.Button("Cancel", null);
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
-            var what = Ui.Group("What to log", Ui.Form(null, _each, "Rate [s]:", _rate, null, _errors, null, _changed,
+            var what = Ui.Group(Lang.Text("What to log", "Apa yang harus log"), Ui.Form(null, _each, "Rate [s]:", _rate, null, _errors, null, _changed,
                                                       "Deadband [raw]:", _deadband, "Heartbeat [s] (0 = off):", _heartbeat, null, _raw));
-            var file = Ui.Group("File", Ui.Form("Delimiter:", _delim, "Timestamps:", _time, "Rotation:", _rotation,
-                                               "Size limit [MB]:", _sizeMb, "Keep files (0 = all):", _keep));
-            Ui.Stack(this, new Control[] { Ui.Form("File:", Ui.Row(_path, browse)), what, file }, ok, cancel);
+            var file = Ui.Group(Lang.Text("File", "Berkas"), Ui.Form("Delimiter:", _delim, Lang.Text("Timestamps:", "Penanda waktu:"), _time, Lang.Text("Rotation:", "Rotasi:"), _rotation,
+                                               Lang.Text("Size limit [MB]:", "Batas ukuran [MB]:"), _sizeMb, "Keep files (0 = all):", _keep));
+            Ui.Stack(this, new Control[] { Ui.Form(Lang.Text("File:", "Berkas:"), Ui.Row(_path, browse)), what, file }, ok, cancel);
             Sync();
         }
 
@@ -700,7 +700,7 @@ namespace MultiPollStudio.UI
         public TestCenterDialog(PollEngine engine)
         {
             _engine = engine;
-            Text = "Frame Console";
+            Text = Lang.Text("Frame Console", "Konsol frame");
             Font = SystemFonts.MessageBoxFont;
             _log.Font = Ui.Mono();
             Size = new Size(720, 440);
@@ -714,12 +714,12 @@ namespace MultiPollStudio.UI
             top.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
             top.Controls.Add(_input);
             top.Controls.Add(_check);
-            var buttons = Ui.Row(Ui.Button("&Send", (o, e) => Send()), Ui.Button("A&dd to list", (o, e) => AddToList()),
-                                 Ui.Button("&Open list", (o, e) => OpenList()), Ui.Button("S&ave list", (o, e) => SaveList()),
-                                 Ui.Button("&Copy", (o, e) => CopySelected()), Ui.Button("C&lear", (o, e) => _log.Items.Clear()));
+            var buttons = Ui.Row(Ui.Button(Lang.Text("&Send", "&Kirim"), (o, e) => Send()), Ui.Button(Lang.Text("A&dd to list", "&Tambahkan ke daftar"), (o, e) => AddToList()),
+                                 Ui.Button(Lang.Text("&Open list", "&Buka daftar"), (o, e) => OpenList()), Ui.Button(Lang.Text("S&ave list", "&Simpan daftar"), (o, e) => SaveList()),
+                                 Ui.Button(Lang.Text("&Copy", "&Salin"), (o, e) => CopySelected()), Ui.Button(Lang.Text("C&lear", "&Hapus"), (o, e) => _log.Items.Clear()));
             var hint = new Label
             {
-                Text = "Enter hex bytes separated by comma, period or space. Raw frames bypass framing: include the MBAP header " +
+                Text = Lang.Text("Enter hex bytes separated by comma, period or space. Raw frames bypass framing: include the MBAP header ", "Masukkan hex bytes dipisahkan oleh koma, periode atau ruang. Frame bypass frame: termasuk header MBAP ") +
                        "for Modbus TCP, or add CRC/LRC for RTU/ASCII. Check the unit ID in the frame before sending.",
                 Dock = DockStyle.Bottom, Height = 50,
             };
@@ -836,14 +836,14 @@ namespace MultiPollStudio.UI
             _hh.Text = F(t.HighHigh); _h.Text = F(t.High); _l.Text = F(t.Low); _ll.Text = F(t.LowLow);
             _deadband.Text = F(t.Deadband);
             _wmin.Text = F(t.WriteMin); _wmax.Text = F(t.WriteMax);
-            var scaling = Ui.Group("Scaling: value = raw × scale + offset", Ui.Form("Name:", _name, "Scale:", _scale, "Offset:", _offset,
+            var scaling = Ui.Group("Scaling: value = raw × scale + offset", Ui.Form(Lang.Text("Name:", "Nama:"), _name, Lang.Text("Scale:", "Skala:"), _scale, Lang.Text("Offset:", "Ofset:"), _offset,
                                                                                   "Unit:", _unit, "Decimals (-1 auto):", _decimals));
             var alarms = Ui.Group("Alarms (engineering units, empty = off)", Ui.Form("HH:", _hh, "H:", _h, "L:", _l, "LL:", _ll,
                                                                                       "Deadband:", _deadband));
-            var limits = Ui.Group("Write limits (engineering units)", Ui.Form("Min:", _wmin, "Max:", _wmax));
+            var limits = Ui.Group(Lang.Text("Write limits (engineering units)", "Batas penulisan (unit rekayasa)"), Ui.Form("Min:", _wmin, "Max:", _wmax));
             var ok = Ui.Button("OK", (o, e) => Accept());
-            var clear = Ui.Button("Remove tag", (o, e) => { Clear = true; DialogResult = DialogResult.OK; });
-            var cancel = Ui.Button("Cancel", null);
+            var clear = Ui.Button(Lang.Text("Remove tag", "Hapus tag"), (o, e) => { Clear = true; DialogResult = DialogResult.OK; });
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
@@ -901,17 +901,17 @@ namespace MultiPollStudio.UI
             var warning = new Label
             {
                 AutoSize = true, MaximumSize = new Size(440, 0), Tag = Ink.Warning,
-                Text = "Active scanning sends one read to every ID in the range. On a running plant only scan with permission, " +
+                Text = Lang.Text("Active scanning sends one read to every ID in the range. On a running plant only scan with permission, ", "Pemindaian aktif mengirim satu pembacaan ke setiap ID dalam jangkauan. Pada tanaman berjalan hanya scan dengan izin, ") +
                        "preferably during planned downtime (NIST SP 800-82r3). The scan never writes. Silence does not prove an " +
                        "ID is free: a wrong baud rate, parity or wiring also produces silence.",
             };
-            _start = Ui.Button("&Start", (o, e) => StartOrStop());
-            _identify = Ui.Button("&Identify selected (FC43/14)", (o, e) => Identify());
-            var close = Ui.Button("Close", null);
+            _start = Ui.Button(Lang.Text("&Start", "&Mulai"), (o, e) => StartOrStop());
+            _identify = Ui.Button(Lang.Text("&Identify selected (FC43/14)", "&Identifikasi pilih (FC43/14)"), (o, e) => Identify());
+            var close = Ui.Button(Lang.Text("Close", "Tutup"), null);
             close.DialogResult = DialogResult.Cancel;
             CancelButton = close;
-            Ui.Stack(this, new Control[] { warning, Ui.Form("From ID:", _from, "To ID:", _to, "Read:", _fc, "Address (base 0):", _addr,
-                                                             "Delay between probes [ms]:", _delay), _progress, _results }, _start, _identify, close);
+            Ui.Stack(this, new Control[] { warning, Ui.Form(Lang.Text("From ID:", "Dari ID:"), _from, Lang.Text("To ID:", "Untuk ID:"), _to, Lang.Text("Read:", "Baca:"), _fc, "Address (base 0):", _addr,
+                                                             Lang.Text("Delay between probes [ms]:", "Jeda antar probe [ms]:"), _delay), _progress, _results }, _start, _identify, close);
             FormClosing += (o, e) => { if (_cts != null) _cts.Cancel(); };
         }
 
@@ -919,16 +919,16 @@ namespace MultiPollStudio.UI
         {
             if (_cts != null) { _cts.Cancel(); return; }
             int from = (int)_from.Value, to = (int)_to.Value, fc = Fcs[_fc.SelectedIndex], addr = (int)_addr.Value, delay = (int)_delay.Value;
-            if (from > to) { Ui.Error(this, new FormatException("From ID must be ≤ To ID")); return; }
+            if (from > to) { Ui.Error(this, new FormatException(Lang.Text("From ID must be ≤ To ID", "ID awal harus ≤ ID akhir"))); return; }
             _cts = new System.Threading.CancellationTokenSource();
             var token = _cts.Token;
-            _start.Text = "&Stop";
+            _start.Text = Lang.Text("&Stop", "&Berhenti");
             _results.Items.Clear();
             Hits.Clear();
             try
             {
                 var hits = (List<ScanHit>)await _engine.Submit(m => Discovery.ScanUnits(m, from, to, fc, addr, delay,
-                    id => { if (!IsDisposed) BeginInvoke((Action)(() => _progress.Text = "Probing ID " + id + " of " + from + ".." + to)); }, token));
+                    id => { if (!IsDisposed) BeginInvoke((Action)(() => _progress.Text = Lang.Text("Probing ID ", "Sedang menyelidiki ID ") + id + " of " + from + ".." + to)); }, token));
                 Hits.AddRange(hits);
                 foreach (ScanHit h in hits)
                     _results.Items.Add("ID " + h.SlaveId.ToString().PadLeft(3) + "   " + h.Reply + "   " + h.RttMs.ToString("0") + " ms");
@@ -941,7 +941,7 @@ namespace MultiPollStudio.UI
             finally
             {
                 _cts = null;
-                if (!IsDisposed) _start.Text = "&Start";
+                if (!IsDisposed) _start.Text = Lang.Text("&Start", "&Mulai");
             }
         }
 
@@ -951,7 +951,7 @@ namespace MultiPollStudio.UI
             if (_results.SelectedIndex >= 0) id = Hits[_results.SelectedIndex].SlaveId;
             else
             {
-                string s = InputBox.Show(this, "Identify", "Slave ID:", "1");
+                string s = InputBox.Show(this, "Identify", Lang.Text("Slave ID:", "ID unit:"), "1");
                 if (s == null || !int.TryParse(s, out id) || id < 1 || id > 247) return;
             }
             try
@@ -959,7 +959,7 @@ namespace MultiPollStudio.UI
                 var objs = (List<KeyValuePair<int, string>>)await _engine.Submit(m => Discovery.ReadDeviceId(m, id, true));
                 string text = objs.Count == 0 ? "The device returned no identification objects."
                     : string.Join("\n", objs.Select(kv => Discovery.ObjectName(kv.Key) + ": " + kv.Value));
-                MessageBox.Show(this, text, "Device identification, slave " + id, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, text, Lang.Text("Device identification, slave ", "Identifikasi perangkat, budak ") + id, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
@@ -981,15 +981,15 @@ namespace MultiPollStudio.UI
 
         public FormatDialog(DisplayFormat current)
         {
-            Text = "Display Format";
+            Text = Lang.Text("Display Format", "Format Tampilan");
             _type.SelectedIndex = (int)current.Type;
             _order.SelectedIndex = (int)current.Order;
             if (current.Type == DataType.String) _length.Value = current.Length;
             if (current.Type == DataType.BitField) { _bitStart.Value = current.BitStart; _bitWidth.Value = current.BitWidth; }
-            var form = Ui.Form("Type:", _type, "Byte order:", _order, "Length [registers]:", _length,
-                               "First bit (0 = LSB):", _bitStart, "Bit count:", _bitWidth, null, _info);
+            var form = Ui.Form(Lang.Text("Type:", "Tipe:"), _type, Lang.Text("Byte order:", "Urutan byte:"), _order, "Length [registers]:", _length,
+                               "First bit (0 = LSB):", _bitStart, Lang.Text("Bit count:", "Jumlah bit:"), _bitWidth, null, _info);
             var ok = Ui.Button("OK", (o, e) => { if (Build() != null) DialogResult = DialogResult.OK; });
-            var cancel = Ui.Button("Cancel", null);
+            var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
             cancel.DialogResult = DialogResult.Cancel;
             AcceptButton = ok;
             CancelButton = cancel;
@@ -1039,7 +1039,7 @@ namespace MultiPollStudio.UI
             View = View.Details, FullRowSelect = true, GridLines = true, HideSelection = false, MultiSelect = false,
             Dock = DockStyle.Fill, HeaderStyle = ColumnHeaderStyle.Nonclickable,
         };
-        readonly CheckBox _follow = new CheckBox { Text = "&Follow selection and live values", AutoSize = true, Checked = true };
+        readonly CheckBox _follow = new CheckBox { Text = Lang.Text("&Follow selection and live values", "&Ikuti pilihan dan nilai-nilai hidup"), AutoSize = true, Checked = true };
         PollWindow _window;
         int _offset = -1;
         int[] _shown;
@@ -1049,7 +1049,7 @@ namespace MultiPollStudio.UI
 
         public InterpretDialog()
         {
-            Text = "Interpret As";
+            Text = Lang.Text("Interpret As", "Interpretasi Sebagai");
             Font = SystemFonts.MessageBoxFont;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -1059,9 +1059,9 @@ namespace MultiPollStudio.UI
             _list.Columns.Add("Format", 170);
             _list.Columns.Add("Value", 380);
             _list.DoubleClick += (o, e) => ApplySelected();
-            var use = Ui.Button("&Use for cell", (o, e) => ApplySelected());
-            var copy = Ui.Button("&Copy", (o, e) => Copy());
-            var close = Ui.Button("Close", (o, e) => Hide());
+            var use = Ui.Button(Lang.Text("&Use for cell", "&Gunakan untuk sel"), (o, e) => ApplySelected());
+            var copy = Ui.Button(Lang.Text("&Copy", "&Salin"), (o, e) => Copy());
+            var close = Ui.Button(Lang.Text("Close", "Tutup"), (o, e) => Hide());
             CancelButton = close;
             var bar = Ui.Row(_follow, use, copy, close);
             bar.Dock = DockStyle.Bottom;
@@ -1093,7 +1093,7 @@ namespace MultiPollStudio.UI
             if (w != _window) return;
             _window = null;
             _list.Items.Clear();
-            _source.Text = "Window closed";
+            _source.Text = Lang.Text("Window closed", "Jendela ditutup");
         }
 
         /// <summary>Called after every applied result and selection change; ignored for other windows, while hidden,
@@ -1163,7 +1163,7 @@ namespace MultiPollStudio.UI
                 var box = new TextBox { Text = value, Width = 220 };
                 var ok = Ui.Button("OK", null);
                 ok.DialogResult = DialogResult.OK;
-                var cancel = Ui.Button("Cancel", null);
+                var cancel = Ui.Button(Lang.Text("Cancel", "Batal"), null);
                 cancel.DialogResult = DialogResult.Cancel;
                 f.AcceptButton = ok;
                 f.CancelButton = cancel;

@@ -1,6 +1,8 @@
 """Dialogs for connection, poll setup, writes, logging and frame console."""
 from __future__ import annotations
 
+from .language import label as localized, tr
+
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QGridLayout,
@@ -28,7 +30,7 @@ def _spin(lo: int, hi: int, value: int, suffix: str = "") -> QSpinBox:
 
 def show_error(parent: QWidget, exc: BaseException) -> None:
     if isinstance(exc, ModbusError):
-        text = exc.status.text + (f"\n{exc.detail}" if exc.detail and exc.detail != exc.status.text else "")
+        text = localized(exc.status.text) + (f"\n{exc.detail}" if exc.detail and exc.detail != exc.status.text else "")
     else:
         text = str(exc)
     QMessageBox.warning(parent, "MultiPoll Studio", text)
@@ -39,7 +41,7 @@ def show_error(parent: QWidget, exc: BaseException) -> None:
 class ConnectionDialog(QDialog):
     def __init__(self, settings: ConnectionSettings, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Connection Setup")
+        self.setWindowTitle(tr('Connection Setup', 'Pengaturan koneksi'))
         s = settings
 
         self.kind = QComboBox()
@@ -47,7 +49,7 @@ class ConnectionDialog(QDialog):
             self.kind.addItem(k.label, k)
         self.kind.setCurrentIndex(list(ConnectionKind).index(s.kind))
 
-        serial_box = QGroupBox("Serial Settings")
+        serial_box = QGroupBox(tr('Serial Settings', 'Pengaturan Serial'))
         sf = QFormLayout(serial_box)
         self.port = QComboBox()
         self.port.setEditable(True)
@@ -66,16 +68,16 @@ class ConnectionDialog(QDialog):
         self.databits.setCurrentText(str(s.databits))
         self.parity = QComboBox()
         for code, name in (("N", "None"), ("E", "Even"), ("O", "Odd")):
-            self.parity.addItem(name, code)
+            self.parity.addItem(localized(name), code)
         self.parity.setCurrentIndex(["N", "E", "O"].index(s.parity))
         self.stopbits = QComboBox()
         self.stopbits.addItems(["1", "2"])
         self.stopbits.setCurrentText(str(s.stopbits))
         sf.addRow("Port:", self.port)
         sf.addRow("Baud:", self.baud)
-        sf.addRow("Data bits:", self.databits)
-        sf.addRow("Parity:", self.parity)
-        sf.addRow("Stop bits:", self.stopbits)
+        sf.addRow(tr('Data bits:', 'Bit data:'), self.databits)
+        sf.addRow(tr('Parity:', 'Paritas:'), self.parity)
+        sf.addRow(tr('Stop bits:', 'Bit stop:'), self.stopbits)
 
         mode_box = QGroupBox("Mode")
         ml = QHBoxLayout(mode_box)
@@ -85,32 +87,32 @@ class ConnectionDialog(QDialog):
         ml.addWidget(self.rtu)
         ml.addWidget(self.ascii)
 
-        net_box = QGroupBox("Remote Server")
+        net_box = QGroupBox(tr('Remote Server', 'Server Jauh'))
         nf = QFormLayout(net_box)
         self.host = QLineEdit(s.host)
         self.tcp_port = _spin(1, 65535, s.tcp_port)
         self.connect_timeout = _spin(100, 60000, s.connect_timeout_ms, " ms")
         nf.addRow("IP Address:", self.host)
         nf.addRow("Port:", self.tcp_port)
-        nf.addRow("Connect Timeout:", self.connect_timeout)
+        nf.addRow(tr('Connect Timeout:', 'Timeout Sambung:'), self.connect_timeout)
 
-        timing = QGroupBox("Timing")
+        timing = QGroupBox(tr('Timing', 'Waktu'))
         tf = QFormLayout(timing)
         self.response_timeout = _spin(10, 60000, s.response_timeout_ms, " ms")
         self.delay = _spin(0, 60000, s.delay_between_polls_ms, " ms")
-        tf.addRow("Response Timeout:", self.response_timeout)
-        tf.addRow("Delay Between Polls:", self.delay)
+        tf.addRow(tr('Response Timeout:', 'Waktu jeda tanggapan:'), self.response_timeout)
+        tf.addRow(tr('Delay Between Polls:', 'Jeda antarpolling:'), self.delay)
 
         adv = QGroupBox("Advanced (serial)")
         af = QGridLayout(adv)
         self.rts_toggle = QCheckBox("RTS Toggle")
         self.rts_toggle.setChecked(s.rts_toggle)
         self.rts_delay = _spin(0, 1000, s.rts_disable_delay_ms, " ms RTS disable delay")
-        self.dsr = QCheckBox("DSR flow control")
+        self.dsr = QCheckBox(tr('DSR flow control', 'Kendali aliran DSR'))
         self.dsr.setChecked(s.dsr_flow)
-        self.cts = QCheckBox("CTS flow control")
+        self.cts = QCheckBox(tr('CTS flow control', 'Kontrol aliran CTS'))
         self.cts.setChecked(s.cts_flow)
-        self.echo = QCheckBox("Remove Echo")
+        self.echo = QCheckBox(tr('Remove Echo', 'Hapus Echo'))
         self.echo.setChecked(s.remove_echo)
         af.addWidget(self.rts_toggle, 0, 0)
         af.addWidget(self.rts_delay, 0, 1)
@@ -119,6 +121,9 @@ class ConnectionDialog(QDialog):
         af.addWidget(self.echo, 2, 0)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        for role, english, indonesia in ((QDialogButtonBox.Cancel, "Cancel", "Batal"), (QDialogButtonBox.Apply, "Apply", "Terapkan")):
+            if buttons.button(role):
+                buttons.button(role).setText(tr(english, indonesia))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
 
@@ -130,7 +135,7 @@ class ConnectionDialog(QDialog):
         grid.addWidget(adv, 2, 1)
         layout = QVBoxLayout(self)
         form = QFormLayout()
-        form.addRow("Connection:", self.kind)
+        form.addRow(tr('Connection:', 'Koneksi:'), self.kind)
         layout.addLayout(form)
         layout.addLayout(grid)
         layout.addWidget(buttons)
@@ -180,7 +185,7 @@ class DefinitionDialog(QDialog):
 
     def __init__(self, definition: PollDefinition, view: ViewOptions, on_apply, on_once, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Poll Setup")
+        self.setWindowTitle(tr('Poll Setup', 'Pengaturan polling'))
         self._on_apply, self._on_once = on_apply, on_once
         d = definition
         self.slave = _spin(0, 255, d.slave_id)
@@ -188,12 +193,12 @@ class DefinitionDialog(QDialog):
         for fc, label in FUNCTION_LABELS.items():
             self.function.addItem(label, int(fc))
         self.function.setCurrentIndex(self.function.findData(int(d.function)))
-        self.plc = QCheckBox("PLC Addresses (Base 1)")
+        self.plc = QCheckBox(tr('PLC Addresses (Base 1)', 'Alamat PLC (Base 1)'))
         self.plc.setChecked(view.plc_addresses)
         self.address = _spin(0, 65536, d.address + (1 if view.plc_addresses else 0))
         self.quantity = _spin(1, 2000, d.quantity)
         self.scan = _spin(1, 3_600_000, d.scan_rate_ms, " ms")
-        self.enabled = QCheckBox("Polling Enabled")
+        self.enabled = QCheckBox(tr('Polling Enabled', 'Polling Diaktifkan'))
         self.enabled.setChecked(d.enabled)
         self.display = QComboBox()
         for f in DisplayFormat:
@@ -203,29 +208,32 @@ class DefinitionDialog(QDialog):
         for r in ROW_CHOICES:
             self.rows.addItem(str(r), r)
         self.rows.setCurrentIndex(ROW_CHOICES.index(view.rows) if view.rows in ROW_CHOICES else 0)
-        self.hide_alias = QCheckBox("Hide Alias Columns")
+        self.hide_alias = QCheckBox(tr('Hide Alias Columns', 'Sembunyikan Kolom Alias'))
         self.hide_alias.setChecked(view.hide_alias)
-        self.addr_in_cell = QCheckBox("Address in Cell")
+        self.addr_in_cell = QCheckBox(tr('Address in Cell', 'Alamat dalam Sel'))
         self.addr_in_cell.setChecked(view.address_in_cell)
         self.plc.toggled.connect(self._plc_toggled)
 
         form = QFormLayout()
         form.addRow("Unit:", self.slave)
-        form.addRow("Function:", self.function)
-        form.addRow("Address:", self.address)
+        form.addRow(tr('Function:', 'Fungsi:'), self.function)
+        form.addRow(tr('Address:', 'Alamat:'), self.address)
         form.addRow("", self.plc)
-        form.addRow("Quantity:", self.quantity)
+        form.addRow(tr('Quantity:', 'Kuantitas:'), self.quantity)
         form.addRow("Interval:", self.scan)
         form.addRow("", self.enabled)
-        view_box = QGroupBox("View")
+        view_box = QGroupBox(tr('View', 'Tampilan'))
         vf = QFormLayout(view_box)
-        vf.addRow("Rows:", self.rows)
-        vf.addRow("Display:", self.display)
+        vf.addRow(tr('Rows:', 'Baris:'), self.rows)
+        vf.addRow(tr('Display:', 'Tampilan:'), self.display)
         vf.addRow(self.hide_alias)
         vf.addRow(self.addr_in_cell)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel | QDialogButtonBox.Apply)
-        once = buttons.addButton("&Read/Write Once", QDialogButtonBox.ActionRole)
+        for role, english, indonesia in ((QDialogButtonBox.Cancel, "Cancel", "Batal"), (QDialogButtonBox.Apply, "Apply", "Terapkan")):
+            if buttons.button(role):
+                buttons.button(role).setText(tr(english, indonesia))
+        once = buttons.addButton(tr('&Read/Write Once', '&Baca/Tulis Sekali'), QDialogButtonBox.ActionRole)
         buttons.accepted.connect(self._ok)
         buttons.rejected.connect(self.reject)
         buttons.button(QDialogButtonBox.Apply).clicked.connect(self._apply)
@@ -282,12 +290,12 @@ class _WriteDialog(QDialog):
         self.result = QLabel("N/A")
         self.close_on_ok = QCheckBox('Close dialog on "Response ok"')
         self.form = QFormLayout()
-        self.form.addRow("Slave ID:", self.slave)
+        self.form.addRow(tr('Slave ID:', 'ID unit:'), self.slave)
         self.form.addRow("Address:" + (" (PLC, base 1)" if plc else ""), self.address)
-        self.send = QPushButton("&Send")
+        self.send = QPushButton(tr('&Send', '&Kirim'))
         self.send.setDefault(True)
         self.send.clicked.connect(self._send)
-        cancel = QPushButton("Close")
+        cancel = QPushButton(tr('Close', 'Tutup'))
         cancel.clicked.connect(self.reject)
         row = QHBoxLayout()
         row.addWidget(self.close_on_ok)
@@ -321,7 +329,7 @@ class _WriteDialog(QDialog):
             show_error(self, exc)
             return
         self.send.setEnabled(False)
-        self.result.setText("Sending…")
+        self.result.setText(tr('Sending…', 'Mengirim…'))
         future = self.engine.write(self.slave.value(), pdu)
         future.add_done_callback(lambda f: post_to_gui(lambda: self._done(f)))
 
@@ -345,16 +353,16 @@ class _WriteDialog(QDialog):
 class WriteSingleCoilDialog(_WriteDialog):
     def __init__(self, engine, slave, address, plc, value: int = 1, parent=None):
         super().__init__("05: Write Single Coil", engine, slave, address, plc, parent)
-        self.on = QRadioButton("On")
-        self.off = QRadioButton("Off")
+        self.on = QRadioButton(tr('On', 'Nyala'))
+        self.off = QRadioButton(tr('Off', 'Mati'))
         (self.on if value else self.off).setChecked(True)
-        self.fc15 = QCheckBox("Use 15: Write multiple coils")
+        self.fc15 = QCheckBox(tr('Use 15: Write multiple coils', 'Gunakan 15: Tulis beberapa kumparan'))
         box = QHBoxLayout()
         box.addWidget(self.on)
         box.addWidget(self.off)
         w = QWidget()
         w.setLayout(box)
-        self.form.addRow("Value:", w)
+        self.form.addRow(tr('Value:', 'Nilai:'), w)
         self.form.addRow(self.fc15)
 
     def build_pdu(self) -> bytes:
@@ -373,9 +381,9 @@ class WriteRegisterDialog(_WriteDialog):
             self.fmt.addItem(f.label, f)
         self.fmt.setCurrentIndex(list(DisplayFormat).index(fmt))
         self.value = QLineEdit(format_value(value, fmt) if value is not None else "")
-        self.fc16 = QCheckBox("Use 16: Write multiple registers")
+        self.fc16 = QCheckBox(tr('Use 16: Write multiple registers', 'Gunakan 16: Tulis beberapa register'))
         self.form.addRow("Format:", self.fmt)
-        self.form.addRow("Value:", self.value)
+        self.form.addRow(tr('Value:', 'Nilai:'), self.value)
         self.form.addRow(self.fc16)
         self.fmt.currentIndexChanged.connect(self._sync)
         self._sync()
@@ -407,7 +415,7 @@ class _ValueListDialog(_WriteDialog):
         self.list = QListWidget()
         self.list.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.list.itemDoubleClicked.connect(self._edit)
-        self.form.addRow("Quantity:", self.quantity)
+        self.form.addRow(tr('Quantity:', 'Kuantitas:'), self.quantity)
         if not is_bits:
             self.form.addRow("Format:", self.fmt)
             self.fmt.currentIndexChanged.connect(self._refresh)
@@ -454,7 +462,7 @@ class _ValueListDialog(_WriteDialog):
         self._refresh()
 
     def _open(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Open values", "", "Value list (*.txt);;All files (*)")
+        path, _ = QFileDialog.getOpenFileName(self, tr('Open values', 'Nilai yang dibuka'), "", "Value list (*.txt);;All files (*)")
         if not path:
             return
         try:
@@ -470,7 +478,7 @@ class _ValueListDialog(_WriteDialog):
         self._refresh()
 
     def _save(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save values", "values.txt", "Value list (*.txt)")
+        path, _ = QFileDialog.getSaveFileName(self, tr('Save values', 'Simpan nilai'), "values.txt", "Value list (*.txt)")
         if path:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write("\n".join(str(v) for v in self._values) + "\n")
@@ -496,11 +504,11 @@ class ReadWriteRegistersDialog(_ValueListDialog):
     def __init__(self, engine, slave, address, plc, quantity, initial, parent=None):
         super().__init__("23: Read/Write Multiple Registers", engine, slave, address, plc, quantity, initial,
                          False, parent)
-        self.form.labelForField(self.address).setText("Write Address:")
+        self.form.labelForField(self.address).setText(tr('Write Address:', 'Alamat Tulis:'))
         self.read_address = _spin(0, 65536, self.address.value())
         self.read_quantity = _spin(1, protocol.MAX_RW_READ_REGISTERS, min(quantity, protocol.MAX_RW_READ_REGISTERS))
-        self.form.addRow("Read Address:", self.read_address)
-        self.form.addRow("Read Quantity:", self.read_quantity)
+        self.form.addRow(tr('Read Address:', 'Alamat baca:'), self.read_address)
+        self.form.addRow(tr('Read Quantity:', 'Jumlah baca:'), self.read_quantity)
         self.read_result = QListWidget()
         self.layout_.insertWidget(self.layout_.count() - 1, self._group("Read Result", self.read_result))
 
@@ -534,34 +542,37 @@ class MaskWriteDialog(_WriteDialog):
 class LogDialog(QDialog):
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Log Setup")
+        self.setWindowTitle(tr('Log Setup', 'Penyiapan Log'))
         self.path = QLineEdit("logfile.txt")
         browse = QPushButton("…")
         browse.clicked.connect(self._browse)
-        self.each = QCheckBox("Each Read")
+        self.each = QCheckBox(tr('Each Read', 'Setiap pembacaan'))
         self.each.setChecked(True)
         self.rate = _spin(1, 86400, 1, " s")
         self.each.toggled.connect(lambda on: self.rate.setEnabled(not on))
         self.rate.setEnabled(False)
         self.delim = QComboBox()
         for d, name in ((Delimiter.FIXED, "Fixed Width"), (Delimiter.COMMA, "Comma"), (Delimiter.TAB, "Tab")):
-            self.delim.addItem(name, d)
-        self.errors = QCheckBox("Log Errors")
+            self.delim.addItem(localized(name), d)
+        self.errors = QCheckBox(tr('Log Errors', 'Kesalahan Log'))
         self.errors.setChecked(True)
-        self.date = QCheckBox("Log Date")
-        self.changed = QCheckBox("Log if data changed only")
+        self.date = QCheckBox(tr('Log Date', 'Tanggal Log'))
+        self.changed = QCheckBox(tr('Log if data changed only', 'Log jika data hanya berubah'))
         row = QHBoxLayout()
         row.addWidget(self.path)
         row.addWidget(browse)
         form = QFormLayout(self)
-        form.addRow("File:", row)
+        form.addRow(tr('File:', 'Berkas:'), row)
         form.addRow(self.each)
-        form.addRow("Rate:", self.rate)
+        form.addRow(tr('Rate:', 'Laju:'), self.rate)
         form.addRow("Delimiter:", self.delim)
         form.addRow(self.errors)
         form.addRow(self.date)
         form.addRow(self.changed)
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        for role, english, indonesia in ((QDialogButtonBox.Cancel, "Cancel", "Batal"), (QDialogButtonBox.Apply, "Apply", "Terapkan")):
+            if buttons.button(role):
+                buttons.button(role).setText(tr(english, indonesia))
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
         form.addRow(buttons)
@@ -582,7 +593,7 @@ class LogDialog(QDialog):
 class TestCenterDialog(QDialog):
     def __init__(self, engine, parent=None):
         super().__init__(parent)
-        self.setWindowTitle("Frame Console")
+        self.setWindowTitle(tr('Frame Console', 'Konsol frame'))
         self.setWindowFlag(Qt.WindowMaximizeButtonHint)
         self.engine = engine
         self.input = QComboBox()
@@ -590,7 +601,7 @@ class TestCenterDialog(QDialog):
         self.input.lineEdit().setPlaceholderText('Enter hex numbers separated by ","  "." or space')
         self.check = QComboBox()
         for k, name in ((CheckKind.NONE, "No check"), (CheckKind.CRC, "Add CRC"), (CheckKind.LRC, "Add LRC + CRLF")):
-            self.check.addItem(name, k)
+            self.check.addItem(localized(name), k)
         self.log = QListWidget()
         self.log.setSelectionMode(QAbstractItemView.ExtendedSelection)
         self.log.setFont(_mono())
@@ -642,7 +653,7 @@ class TestCenterDialog(QDialog):
         return [self.input.itemText(i) for i in range(self.input.count())]
 
     def _open(self) -> None:
-        path, _ = QFileDialog.getOpenFileName(self, "Open frame list", "", "Frame list (*.txt);;All files (*)")
+        path, _ = QFileDialog.getOpenFileName(self, tr('Open frame list', 'Buka daftar frame'), "", "Frame list (*.txt);;All files (*)")
         if not path:
             return
         try:
@@ -654,7 +665,7 @@ class TestCenterDialog(QDialog):
         self.input.addItems(entries)
 
     def _save(self) -> None:
-        path, _ = QFileDialog.getSaveFileName(self, "Save frame list", "frames.txt", "Frame list (*.txt)")
+        path, _ = QFileDialog.getSaveFileName(self, tr('Save frame list', 'Simpan daftar frame'), "frames.txt", "Frame list (*.txt)")
         if path:
             save_test_list(path, self._entries())
 

@@ -33,7 +33,7 @@ namespace MultiPollStudio.UI
         readonly Label _error = new Label
         {
             Dock = DockStyle.Fill, Tag = Ink.Error, Padding = new Padding(2, 2, 0, 0), AutoEllipsis = true,
-            Text = "No connection",
+            Text = Lang.Text("No connection", "Tidak ada koneksi"),
         };
         readonly LinkLabel _fix = new LinkLabel { Dock = DockStyle.Right, AutoSize = true, Text = "Why? / Fix…", Padding = new Padding(2, 2, 6, 0), Visible = false };
         readonly Panel _errorBar = new Panel { Dock = DockStyle.Top, Height = 20 };
@@ -350,7 +350,7 @@ namespace MultiPollStudio.UI
                 + (st.LastRttMs >= 0 ? "  RTT " + st.LastRttMs.ToString("0") + "/" + st.AvgRttMs.ToString("0") + "/" + st.MaxRttMs.ToString("0") + " ms" : "")
                 + (ActiveAlarmCount > 0 ? "  ALARMS " + ActiveAlarmCount : "");
             _status.Text = "Unit " + d.SlaveId + " | FC " + d.Function.ToString("D2") + " | Interval " + d.ScanRateMs + " ms"
-                           + (d.Enabled ? "" : " (PAUSED)") + "\nRequests " + st.Tx + " | Errors " + st.Errors + kpi;
+                           + (d.Enabled ? "" : Lang.Text(" (PAUSED)", " (DIJEDA)")) + Lang.Text("\nRequests ", "\nPermintaan ") + st.Tx + Lang.Text(" | Errors ", " | Kesalahan ") + st.Errors + kpi;
             _statusTip.SetToolTip(_status, _status.Text);
         }
 
@@ -605,7 +605,7 @@ namespace MultiPollStudio.UI
                 description = label + " := " + bit + (Values != null && offset < Values.Length ? "  (now " + Values[offset] + ")" : "");
                 return Pdu.WriteSingleCoil(address, bit != 0);
             }
-            if (d.Function != (int)FC.ReadHoldingRegisters) throw new FormatException("Discrete inputs and input registers are read-only");
+            if (d.Function != (int)FC.ReadHoldingRegisters) throw new FormatException(Lang.Text("Discrete inputs and input registers are read-only", "Masukan diskret dan register masukan hanya-baca"));
             DisplayFormat fmt = Doc.View.FormatAt(offset);
             if (offset + fmt.Width > d.Quantity)
                 throw new FormatException(fmt.Label + " needs " + fmt.Width + " registers; only " + (d.Quantity - offset) + " are in this window");
@@ -715,27 +715,27 @@ namespace MultiPollStudio.UI
         ContextMenuStrip BuildContextMenu()
         {
             var m = new ContextMenuStrip();
-            m.Items.Add("&Poll Setup…", null, (o, e) => OpenDefinition());
+            m.Items.Add(Lang.Text("&Poll Setup…", "&Pengaturan polling…"), null, (o, e) => OpenDefinition());
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("&Copy", null, (o, e) => CopySelection());
-            m.Items.Add("&Paste (aliases)", null, (o, e) => PasteAliases());
+            m.Items.Add(Lang.Text("&Copy", "&Salin"), null, (o, e) => CopySelection());
+            m.Items.Add(Lang.Text("&Paste (aliases)", "&Tempel (alias)"), null, (o, e) => PasteAliases());
             m.Items.Add("Select &All", null, (o, e) => Grid.SelectAll());
             m.Items.Add(new ToolStripSeparator());
-            var display = new ToolStripMenuItem("Display");
+            var display = new ToolStripMenuItem(Lang.Text("Display", "Format tampilan"));
             foreach (DisplayFormat f in DisplayFormat.Presets)
                 display.DropDownItems.Add(f.Label, null, (o, e) => SetDisplay(f));
             display.DropDownItems.Add(new ToolStripSeparator());
             display.DropDownItems.Add("Other &Format…", null, (o, e) => ChooseFormat());
-            display.DropDownItems.Add("&Interpret As…", null, (o, e) => { var h = InterpretRequested; if (h != null) h(this); });
+            display.DropDownItems.Add(Lang.Text("&Interpret As…", "&Terjemahkan Sebagai…"), null, (o, e) => { var h = InterpretRequested; if (h != null) h(this); });
             m.Items.Add(display);
-            m.Items.Add("&Foreground Color…", null, (o, e) => PickColor(true));
-            m.Items.Add("&Background Color…", null, (o, e) => PickColor(false));
+            m.Items.Add(Lang.Text("&Foreground Color…", "&Warna Latar Depan…"), null, (o, e) => PickColor(true));
+            m.Items.Add(Lang.Text("&Background Color…", "&Warna Latar Belakang…"), null, (o, e) => PickColor(false));
             m.Items.Add("F&ont…", null, (o, e) => PickFont());
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("&Tag / Scaling / Alarms…", null, (o, e) => EditTag());
+            m.Items.Add(Lang.Text("&Tag / Scaling / Alarms…", "&Tag / Scaling / Alarm…"), null, (o, e) => EditTag());
             m.Items.Add("Add to &Trend", null, (o, e) => { var h = TrendRequested; if (h != null) h(this, SelectedOffsets()); });
             m.Items.Add(new ToolStripSeparator());
-            m.Items.Add("&Diagnose Last Error…", null, (o, e) => { var h = DiagnoseRequested; if (h != null) h(this); });
+            m.Items.Add(Lang.Text("&Diagnose Last Error…", "&Diagnosa Galat Terakhir…"), null, (o, e) => { var h = DiagnoseRequested; if (h != null) h(this); });
             m.Items.Add("Device &Settings…", null, (o, e) => { var h = SettingsRequested; if (h != null) h(this); });
             return m;
         }
@@ -752,7 +752,7 @@ namespace MultiPollStudio.UI
             List<int> sel = SelectedOffsets();
             if (sel.Count == 0)
             {
-                MessageBox.Show(this, "Select one or more value cells first.", "MultiPoll Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Lang.Text("Select one or more value cells first.", "Pilih satu atau lebih sel nilai pertama."), "MultiPoll Studio", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
             Tag current = Doc.TagAt(sel[0]) ?? new Tag();
@@ -953,7 +953,7 @@ namespace MultiPollStudio.UI
         public bool MaybeSave()
         {
             if (!Dirty) return true;
-            DialogResult r = MessageBox.Show(this, "Save changes to " + DisplayTitle.TrimEnd(' ', '*') + "?", "MultiPoll Studio",
+            DialogResult r = MessageBox.Show(this, Lang.Text("Save changes to ", "Simpan perubahan ke ") + DisplayTitle.TrimEnd(' ', '*') + "?", "MultiPoll Studio",
                                              MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) return false;
             return r == DialogResult.No || Save();

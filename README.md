@@ -1,5 +1,8 @@
 # MultiPoll Studio
 
+**Interface language:** English is the default on Android, Linux and Windows. On Android, use the **Language** selector on the **Port** home screen or open **Settings → Language**. On desktop, use **View → Language** and restart when it is safe to stop polling. Language choices are saved locally. Modbus addresses, function codes and register values are unchanged.
+
+
 Previously developed under the working name OpenPoll. The product is now **MultiPoll Studio**.
 Repository folder names and dated research briefs retain their original names.
 
@@ -15,7 +18,7 @@ Open-source Modbus master for testing and commissioning RS-485 / Modbus TCP devi
 
 ## Appearance
 
-Theme and design are independent preferences. **System** follows the operating system; **White** and **Dark** override it. **Classic** keeps the existing workspace. Choose **Modern** for the new layout without changing the connection or poll configuration. The initial setting is **System + Classic**. On Android, open **Tampilan** to change either preference.
+Theme and design are independent preferences. **System** follows the operating system; **White** and **Dark** override it. **Classic** keeps the existing workspace. Choose **Modern** for the new layout without changing the connection or poll configuration. The initial setting is **System + Classic**. On Android, open **Settings** to change either preference.
 
 These options are in the current source, not in the older Windows release linked below.
 

@@ -90,10 +90,10 @@ internal fun InstrumentGlyph(index: Int) {
 @Composable
 internal fun StatusPanel(state: SessionView) {
     val mode = when {
-        state.polling -> "Polling aktif"
-        state.busy -> "Sedang memproses"
-        state.connected -> "Port terbuka"
-        else -> "Port tertutup"
+        state.polling -> bilingual("Polling aktif", "Polling active")
+        state.busy -> bilingual("Sedang memproses", "Working")
+        state.connected -> bilingual("Port terbuka", "Port open")
+        else -> bilingual("Port tertutup", "Port closed")
     }
     Surface(shape = RoundedCornerShape(12.dp), color = Enclosure, contentColor = PanelInk,
         modifier = Modifier.fillMaxWidth()) {

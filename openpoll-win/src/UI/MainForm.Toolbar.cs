@@ -20,31 +20,31 @@ namespace MultiPollStudio.UI
         {
             _toolbar = new ToolStrip { Name = "CommandToolbar", Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden,
                 ImageScalingSize = new Size(20, 20), ShowItemToolTips = true, CanOverflow = true, AccessibleName = "Command toolbar" };
-            Tool("new", "New", "Open a new polling window. Configure its unit ID and register range with Poll Setup.");
-            Tool("open", "Open", "Open a saved document. Its ID, register map, tags and optional connection are restored.");
-            Tool("save", "Save", "Save the active window, including its device ID, tags and connection.");
-            Tool("print", "Print", "Open the print dialog for the active window. Nothing is printed until you confirm.");
-            Tool("close", "Close", "Close only the active window. Unsaved changes prompt before closing.");
+            Tool("new", Lang.Text("New", "Baru"), Lang.Text("Open a new polling window. Configure its unit ID and register range with Poll Setup.", "Buka jendela polling baru. Atur ID unit dan rentang register melalui Pengaturan polling."));
+            Tool("open", Lang.Text("Open", "Buka"), Lang.Text("Open a saved document. Its ID, register map, tags and optional connection are restored.", "Buka dokumen beserta ID, peta register, tag dan koneksinya."));
+            Tool("save", Lang.Text("Save", "Simpan"), Lang.Text("Save the active window, including its device ID, tags and connection.", "Simpan jendela aktif termasuk ID perangkat, tag, dan koneksi."));
+            Tool("print", Lang.Text("Print", "Cetak"), Lang.Text("Open the print dialog for the active window. Nothing is printed until you confirm.", "Buka dialog cetak untuk jendela aktif. Pencetakan memerlukan konfirmasi."));
+            Tool("close", Lang.Text("Close", "Tutup"), Lang.Text("Close only the active window. Unsaved changes prompt before closing.", "Tutup hanya jendela aktif. Perubahan yang belum disimpan akan ditanyakan."));
             Break();
-            Tool("connect", "Connect", "Connect the active window's configured port or host. Windows sharing that connection also reconnect; other connections are unchanged.");
-            Tool("disconnect", "Disconnect", "Disconnect the active window's connection. All windows sharing that connection stop communicating; other connections keep running. F4 disconnects ALL connections.");
+            Tool("connect", Lang.Text("Connect", "Sambung"), Lang.Text("Connect the active window's configured port or host. Windows sharing that connection also reconnect; other connections are unchanged.", "Hubungkan port atau host milik jendela aktif. Jendela lain dengan koneksi yang sama juga tersambung kembali."));
+            Tool("disconnect", Lang.Text("Disconnect", "Putuskan"), Lang.Text("Disconnect the active window's connection. All windows sharing that connection stop communicating; other connections keep running. F4 disconnects ALL connections.", "Putuskan koneksi jendela aktif. Semua jendela dengan koneksi itu berhenti berkomunikasi. F4 memutus SEMUA koneksi."));
             Break();
-            Tool("definition", "Poll Setup", "Set the active window's unit ID, read function, register range, interval and display.");
-            Tool("read", "Read once", "Send one read for the active window, including while its periodic polling is paused.");
-            Tool("enabled", "Poll", "Toggle periodic polling for only the active window. Pausing does not disconnect or cancel a request already in flight.");
+            Tool("definition", Lang.Text("Poll Setup", "Pengaturan polling"), Lang.Text("Set the active window's unit ID, read function, register range, interval and display.", "Atur ID unit, fungsi baca, rentang register, interval, dan format tampilan jendela aktif."));
+            Tool("read", Lang.Text("Read once", "Baca sekali"), Lang.Text("Send one read for the active window, including while its periodic polling is paused.", "Kirim satu permintaan baca untuk jendela aktif, termasuk saat polling dijeda."));
+            Tool("enabled", Lang.Text("Poll", "Polling"), Lang.Text("Toggle periodic polling for only the active window. Pausing does not disconnect or cancel a request already in flight.", "Aktifkan atau jeda polling jendela aktif. Menjeda tidak memutus koneksi atau membatalkan permintaan yang sudah dikirim."));
             Break();
-            Tool("fc05", "05", "FC05: open Write Single Coil for the active ID and connection. No write occurs until Send; confirmation applies when enabled.");
-            Tool("fc06", "06", "FC06: open Write Single Register for the active ID and connection. No write occurs until Send; confirmation applies when enabled.");
-            Tool("fc15", "15", "FC15: open Write Multiple Coils for the active ID and connection. Check the address and values before Send.");
-            Tool("fc16", "16", "FC16: open Write Multiple Registers for the active ID and connection. Check the address and values before Send.");
-            Tool("fc22", "22", "FC22: open Mask Write Register. The AND/OR masks change selected bits. Check the active target before Send.");
-            Tool("fc23", "23", "FC23: open Read/Write Multiple Registers. This function WRITES as well as reads and is blocked by write protection.");
+            Tool("fc05", "05", Lang.Text("FC05: open Write Single Coil for the active ID and connection. No write occurs until Send; confirmation applies when enabled.", "FC05: buka dialog tulis satu coil. Tidak ada penulisan sebelum Kirim; konfirmasi berlaku bila diaktifkan."));
+            Tool("fc06", "06", Lang.Text("FC06: open Write Single Register for the active ID and connection. No write occurs until Send; confirmation applies when enabled.", "FC06: buka dialog tulis satu register. Tidak ada penulisan sebelum Kirim; konfirmasi berlaku bila diaktifkan."));
+            Tool("fc15", "15", Lang.Text("FC15: open Write Multiple Coils for the active ID and connection. Check the address and values before Send.", "FC15: tulis beberapa coil. Periksa ID, alamat, dan nilai sebelum mengirim."));
+            Tool("fc16", "16", Lang.Text("FC16: open Write Multiple Registers for the active ID and connection. Check the address and values before Send.", "FC16: tulis beberapa register. Periksa ID, alamat, dan nilai sebelum mengirim."));
+            Tool("fc22", "22", Lang.Text("FC22: open Mask Write Register. The AND/OR masks change selected bits. Check the active target before Send.", "FC22: ubah bit register menggunakan mask AND/OR. Periksa target aktif sebelum mengirim."));
+            Tool("fc23", "23", Lang.Text("FC23: open Read/Write Multiple Registers. This function WRITES as well as reads and is blocked by write protection.", "FC23: baca dan tulis beberapa register. Fungsi ini juga MENULIS dan diblokir ketika proteksi tulis aktif."));
             Break();
-            Tool("traffic", "Traffic", "Show traffic from ALL connections. This is an observation window; opening it sends no request.");
-            Tool("test", "Frame Console", "Open the raw-frame console on the active window's connection. Include the intended unit ID and correct framing. Raw sends do not use the write confirmation dialog; write protection and audit still apply.");
+            Tool("traffic", Lang.Text("Traffic", "Lalu Lintas"), Lang.Text("Show traffic from ALL connections. This is an observation window; opening it sends no request.", "Lihat lalu lintas SEMUA koneksi. Membuka monitor tidak mengirim permintaan."));
+            Tool("test", Lang.Text("Frame Console", "Konsol frame"), Lang.Text("Open the raw-frame console on the active window's connection. Include the intended unit ID and correct framing. Raw sends do not use the write confirmation dialog; write protection and audit still apply.", "Buka konsol frame mentah pada koneksi aktif. Periksa ID unit dan format frame. Pengiriman mentah tidak memakai dialog konfirmasi; proteksi tulis dan audit tetap berlaku."));
             Break();
-            Tool("help", "Help", "Open the troubleshooting guide: status codes, likely causes and safe remedies.");
-            Tool("context", "What's this?", "Enter help mode, then click a toolbar command to read its purpose without executing it. Escape cancels help mode.");
+            Tool("help", Lang.Text("Help", "Bantuan"), Lang.Text("Open the troubleshooting guide: status codes, likely causes and safe remedies.", "Buka panduan kode status, kemungkinan penyebab, dan tindakan yang aman."));
+            Tool("context", Lang.Text("What's this?", "Apa ini?"), Lang.Text("Enter help mode, then click a toolbar command to read its purpose without executing it. Escape cancels help mode.", "Masuk mode bantuan. Klik perintah bilah alat untuk membaca fungsinya tanpa menjalankannya. Tekan Escape untuk keluar."));
             _targetLabel = new ToolStripLabel { Name = "target", ForeColor = SystemColors.GrayText, Overflow = ToolStripItemOverflow.AsNeeded };
             _toolbar.Items.Add(new ToolStripSeparator());
             _toolbar.Items.Add(_targetLabel);
@@ -96,7 +96,7 @@ namespace MultiPollStudio.UI
                 bool targetsDevice = _windowItems.Contains(command);
                 button.ToolTipText = command.Text.Replace("&", "") + (string.IsNullOrEmpty(shortcut) ? "" : " (" + shortcut + ")")
                     + (targetsDevice ? "\n" + target : "") + "\n" + _commandHelp[id]
-                    + (id.StartsWith("fc") && w != null && w.Engine.WriteProtected ? "\nWRITE PROTECTED: Send will be refused." : "");
+                    + (id.StartsWith("fc") && w != null && w.Engine.WriteProtected ? Lang.Text("\nWRITE PROTECTED: Send will be refused.", "\nPROTEKSI TULIS: Perintah kirim akan ditolak.") : "");
             }
         }
 

@@ -1,6 +1,8 @@
 # MultiPoll Field · Android
 
-Edisi lapangan MultiPoll Studio untuk satu bus Modbus RTU melalui USB. Antarmuka berbahasa Indonesia, bukan port tampilan desktop. Windows dan Python tetap dapat dibangun secara terpisah. APK pilot ini bukan rilis produksi; belum ada kombinasi HP dan dongle yang dinyatakan lulus uji fisik.
+Edisi lapangan MultiPoll Studio untuk satu bus Modbus RTU melalui USB. Windows dan Python tetap dapat dibangun secara terpisah. APK pilot ini bukan rilis produksi; belum ada kombinasi HP dan dongle yang dinyatakan lulus uji fisik.
+
+Bahasa awal adalah **English**. Pada layar awal **Port**, gunakan **Language** untuk langsung beralih ke **Bahasa Indonesia**. Buka **Settings** untuk mengubah **Theme** (System, White, Dark), **Language**, dan **Design** (Classic, Modern). Pilihan tersimpan saat aplikasi ditutup.
 
 ## Tampilan Android
 

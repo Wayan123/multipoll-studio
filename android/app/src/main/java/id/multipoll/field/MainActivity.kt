@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.core.view.WindowCompat
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.*
@@ -11,6 +12,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -23,10 +25,11 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val prefs = getSharedPreferences("appearance", MODE_PRIVATE)
+        FieldLanguage.english = prefs.getString("language", "en") != "id"
         session = FieldSession(this) { runOnUiThread { revision++ } }
         setContent {
             val state = remember(revision) { SessionView(session) }
-            val prefs = remember { getSharedPreferences("appearance", MODE_PRIVATE) }
             var theme by remember { mutableStateOf(prefs.getString("theme", "Sistem") ?: "Sistem") }
             var design by remember { mutableStateOf(prefs.getString("design", "Klasik") ?: "Klasik") }
             val dark = theme == "Gelap" || (theme == "Sistem" && isSystemInDarkTheme())
@@ -37,7 +40,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
             MaterialTheme(colorScheme = if (dark) FieldDark else FieldLight) {
-                FieldConsole(session, state, theme, design, { theme = it; prefs.edit().putString("theme", it).apply() },
+                FieldConsole(session, state, theme, design, { en ->
+                    if (FieldLanguage.english == en) return@FieldConsole
+                    prefs.edit().putString("language", if (en) "en" else "id").apply()
+                    FieldLanguage.english = en
+                    if (!session.connected && !session.busy) session.refresh()
+                }, { theme = it; prefs.edit().putString("theme", it).apply() },
                     { design = it; prefs.edit().putString("design", it).apply() })
             }
         }
@@ -79,31 +87,37 @@ internal data class ReadSetup(
 
 internal data class PortSetup(val name: String? = null, val baud: Int = 19200, val parity: Int = 0, val stop: Int = 2)
 
-private enum class Pane(val label: String, val title: String) {
-    PORT("Port", "Sambungan USB"), READ("Baca", "Pembacaan"), WRITE("Tulis", "Penulisan")
+private enum class Pane(val idLabel: String, val enLabel: String, val idTitle: String, val enTitle: String) {
+    PORT("Port", "Port", "Sambungan USB", "USB connection"), READ("Baca", "Read", "Pembacaan", "Readings"), WRITE("Tulis", "Write", "Penulisan", "Write commands");
+    val label get() = bilingual(idLabel, enLabel)
+    val title get() = bilingual(idTitle, enTitle)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FieldConsole(session: FieldSession, state: SessionView, theme: String, design: String,
-                         setTheme: (String) -> Unit, setDesign: (String) -> Unit) {
-    var pane by remember { mutableStateOf(Pane.PORT) }
+                         setEnglish: (Boolean) -> Unit, setTheme: (String) -> Unit, setDesign: (String) -> Unit) {
+    var pane by rememberSaveable { mutableStateOf(Pane.PORT) }
     var port by remember { mutableStateOf(PortSetup()) }
     var read by remember { mutableStateOf(ReadSetup()) }
     val imeOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    var appearance by remember { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
     val modern = design == "Modern"
     val navigate: (Pane) -> Unit = { item ->
         if (pane == Pane.WRITE && item != pane) session.unlock(false)
         pane = item
     }
-    if (appearance) AlertDialog(onDismissRequest = { appearance = false }, title = { Text("Tampilan") },
-        text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            val themes = listOf("Sistem", "Putih", "Gelap")
-            val designs = listOf("Klasik", "Modern")
-            Choice("Tema", theme, themes, true) { setTheme(themes[it]) }
-            Choice("Desain", design, designs, true) { setDesign(designs[it]) }
-        } }, confirmButton = { TextButton(onClick = { appearance = false }) { Text("Selesai") } })
+    val openSettings = {
+        if (pane == Pane.WRITE) session.unlock(false)
+        showSettings = true
+    }
+    val closeSettings = { showSettings = false }
+    val settingsLabel = bilingual("Pengaturan", "Settings")
+    BackHandler(enabled = showSettings, onBack = closeSettings)
+    if (showSettings) {
+        SettingsScreen(settingsLabel, theme, design, setEnglish, setTheme, setDesign, closeSettings)
+        return
+    }
     Surface(color = FieldColors.background, modifier = Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding().imePadding()) {
             if (modern) {
@@ -111,7 +125,7 @@ private fun FieldConsole(session: FieldSession, state: SessionView, theme: Strin
                     Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text("MultiPoll  /  Field", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        TextButton(onClick = { appearance = true }) { Text("Tampilan") }
+                        TextButton(onClick = openSettings) { Text(settingsLabel) }
                     }
                 }
                 PrimaryTabRow(selectedTabIndex = pane.ordinal) {
@@ -130,9 +144,10 @@ private fun FieldConsole(session: FieldSession, state: SessionView, theme: Strin
                             style = MaterialTheme.typography.headlineSmall)
                         else {
                             ConsoleHeading(pane.title)
-                            TextButton(onClick = { appearance = true }) { Text("Tampilan") }
+                            TextButton(onClick = openSettings) { Text(settingsLabel) }
                         }
                         StatusPanel(state)
+                        if (pane == Pane.PORT) LanguageChoice(setEnglish)
                         when (pane) {
                             Pane.PORT -> PortScreen(session, state, port, { port = it }, onRead = { pane = Pane.READ })
                             Pane.READ -> ReadScreen(session, state, read) { read = it }
@@ -155,6 +170,39 @@ private fun FieldConsole(session: FieldSession, state: SessionView, theme: Strin
                 Pane.entries.forEachIndexed { index, item ->
                     NavigationBarItem(selected = pane == item, onClick = { navigate(item) },
                         icon = { InstrumentGlyph(index) }, label = { Text(item.label) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageChoice(setEnglish: (Boolean) -> Unit) {
+    val languages = listOf("English", "Bahasa Indonesia")
+    Choice(bilingual("Bahasa", "Language"), bilingual(languages[1], languages[0]), languages, true) {
+        setEnglish(it == 0)
+    }
+}
+
+@Composable
+private fun SettingsScreen(title: String, theme: String, design: String, setEnglish: (Boolean) -> Unit,
+                           setTheme: (String) -> Unit, setDesign: (String) -> Unit, onBack: () -> Unit) {
+    val themes = listOf("Sistem", "Putih", "Gelap")
+    val designs = listOf("Klasik", "Modern")
+    val themeLabels = if (FieldLanguage.english) listOf("System", "White", "Dark") else themes
+    val designLabels = listOf(bilingual("Klasik", "Classic"), "Modern")
+    Surface(color = FieldColors.background, modifier = Modifier.fillMaxSize()) {
+        Column(Modifier.safeDrawingPadding().fillMaxSize().verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 640.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                TextButton(onClick = onBack) { Text(bilingual("Kembali", "Back")) }
+                ConsoleHeading(title)
+                Choice(bilingual("Tema", "Theme"), themeLabels[themes.indexOf(theme).coerceAtLeast(0)], themeLabels, true) {
+                    setTheme(themes[it])
+                }
+                LanguageChoice(setEnglish)
+                Choice(bilingual("Desain", "Design"), designLabels[designs.indexOf(design).coerceAtLeast(0)], designLabels, true) {
+                    setDesign(designs[it])
                 }
             }
         }

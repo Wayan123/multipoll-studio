@@ -29,7 +29,7 @@ namespace MultiPollStudio.UI
         readonly ChartArea _area = new ChartArea("main");
         readonly List<Pen> _pens = new List<Pen>();
         readonly ComboBox _window = Ui.Combo(new object[] { "1 min", "5 min", "15 min", "1 h", "8 h", "24 h" }, 0, width: 80);
-        readonly CheckBox _pause = new CheckBox { Text = "&Pause", Appearance = Appearance.Button, AutoSize = true, MinimumSize = new Size(70, 26), TextAlign = ContentAlignment.MiddleCenter };
+        readonly CheckBox _pause = new CheckBox { Text = Lang.Text("&Pause", "&Jeda"), Appearance = Appearance.Button, AutoSize = true, MinimumSize = new Size(70, 26), TextAlign = ContentAlignment.MiddleCenter };
         static readonly int[] WindowSeconds = { 60, 300, 900, 3600, 8 * 3600, 24 * 3600 };
         const int MaxPoints = 20000;
 
@@ -50,9 +50,9 @@ namespace MultiPollStudio.UI
             _area.AxisX.ScaleView.Zoomable = true;
             _chart.ChartAreas.Add(_area);
             _chart.Legends.Add(new Legend("legend") { Docking = Docking.Bottom });
-            var bar = Ui.Row(new Label { Text = "Window:", AutoSize = true, Margin = new Padding(3, 8, 3, 3) }, _window, _pause,
-                             Ui.Button("&Remove selected", (o, e) => RemoveLast()), Ui.Button("&Clear data", (o, e) => ClearData()),
-                             Ui.Button("Export &CSV…", (o, e) => ExportCsv()), Ui.Button("Save &PNG…", (o, e) => SavePng()));
+            var bar = Ui.Row(new Label { Text = Lang.Text("Window:", "Jendela:"), AutoSize = true, Margin = new Padding(3, 8, 3, 3) }, _window, _pause,
+                             Ui.Button(Lang.Text("&Remove selected", "&Hapus yang dipilih"), (o, e) => RemoveLast()), Ui.Button(Lang.Text("&Clear data", "&Hapus data"), (o, e) => ClearData()),
+                             Ui.Button(Lang.Text("Export &CSV…", "&Ekspor CSV…"), (o, e) => ExportCsv()), Ui.Button(Lang.Text("Save &PNG…", "&Simpan PNG…"), (o, e) => SavePng()));
             bar.Dock = DockStyle.Top;
             Controls.Add(_chart);
             Controls.Add(bar);

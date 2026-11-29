@@ -13,19 +13,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 
-private val readFunctions = listOf("FC01 · Coil", "FC02 · Input diskret", "FC03 · Holding register", "FC04 · Input register")
+private val readFunctions get() = listOf("FC01 · Coil", bilingual("FC02 · Input diskret", "FC02 · Discrete input"), "FC03 · Holding register", "FC04 · Input register")
 
 @Composable
 internal fun ReadScreen(session: FieldSession, state: SessionView, read: ReadSetup, update: (ReadSetup) -> Unit) {
     SamplePanel(state)
-    if (state.polling) Action("Hentikan polling", true, session::stop)
-    Section("Permintaan baca")
+    if (state.polling) Action(bilingual("Hentikan polling", "Stop polling"), true, session::stop)
+    Section(bilingual("Permintaan baca", "Read request"))
     val editable = !state.busy && !state.polling
-    Choice("Fungsi", readFunctions[read.fc - 1], readFunctions, editable) { update(read.copy(fc = it + 1)) }
+    Choice(bilingual("Fungsi", "Function"), readFunctions[read.fc - 1], readFunctions, editable) { update(read.copy(fc = it + 1)) }
     PairFields({ NumberInput("Unit (1–247)", read.unit, editable) { update(read.copy(unit = it)) } },
-        { NumberInput("Alamat awal", read.address, editable) { update(read.copy(address = it)) } })
-    NumberInput("Jumlah ${if (read.fc <= 2) "bit" else "register"}", read.count, editable) { update(read.copy(count = it)) }
-    Hint("Alamat protokol dimulai dari 0. Gunakan offset dari manual, bukan nomor referensi seperti 40001.")
+        { NumberInput(bilingual("Alamat awal", "Start address"), read.address, editable) { update(read.copy(address = it)) } })
+    NumberInput(bilingual("Jumlah ${if (read.fc <= 2) "bit" else "register"}", "Quantity (${if (read.fc <= 2) "bits" else "registers"})"), read.count, editable) { update(read.copy(count = it)) }
+    Hint(bilingual("Alamat protokol dimulai dari 0. Gunakan offset dari manual, bukan nomor referensi seperti 40001.", "Protocol addresses start at 0. Use the offset in the manual, not a reference number such as 40001."))
     PairFields({ NumberInput("Timeout (ms)", read.timeout, editable) { update(read.copy(timeout = it)) } },
         { NumberInput("Interval (ms)", read.interval, editable) { update(read.copy(interval = it)) } })
     val unit = read.unit.toIntOrNull() ?: -1
@@ -35,22 +35,22 @@ internal fun ReadScreen(session: FieldSession, state: SessionView, read: ReadSet
     val interval = read.interval.toIntOrNull() ?: -1
     val max = if (read.fc <= 2) 2000 else 125
     val error = when {
-        unit !in 1..247 -> "Unit harus antara 1 dan 247."
-        address !in 0..65535 -> "Alamat awal harus antara 0 dan 65535."
-        count !in 1..max -> "Jumlah untuk ${readFunctions[read.fc - 1]} harus antara 1 dan $max."
-        count > 65536 - address -> "Alamat akhir melampaui 65535. Kurangi jumlah atau alamat awal."
-        timeout !in 100..10000 -> "Timeout harus antara 100 dan 10000 ms."
+        unit !in 1..247 -> bilingual("Unit harus antara 1 dan 247.", "Unit must be between 1 and 247.")
+        address !in 0..65535 -> bilingual("Alamat awal harus antara 0 dan 65535.", "Start address must be between 0 and 65535.")
+        count !in 1..max -> bilingual("Jumlah untuk ${readFunctions[read.fc - 1]} harus antara 1 dan $max.", "Quantity for ${readFunctions[read.fc - 1]} must be between 1 and $max.")
+        count > 65536 - address -> bilingual("Alamat akhir melampaui 65535. Kurangi jumlah atau alamat awal.", "End address exceeds 65535. Reduce the quantity or start address.")
+        timeout !in 100..10000 -> bilingual("Timeout harus antara 100 dan 10000 ms.", "Timeout must be between 100 and 10000 ms.")
         else -> null
     }
     val validInterval = interval in 100..60000
-    if (error != null || !validInterval) Text(error ?: "Interval polling harus antara 100 dan 60000 ms.",
+    if (error != null || !validInterval) Text(error ?: bilingual("Interval polling harus antara 100 dan 60000 ms.", "Polling interval must be between 100 and 60000 ms."),
         color = FieldColors.error, style = MaterialTheme.typography.bodyMedium)
-    if (!state.connected) Hint("Hubungkan adaptor di tab Port sebelum membaca.")
-    Action("Baca sekali", state.idle && error == null, {
+    if (!state.connected) Hint(bilingual("Hubungkan adaptor di tab Port sebelum membaca.", "Connect an adapter on the Port tab before reading."))
+    Action(bilingual("Baca sekali", "Read once"), state.idle && error == null, {
         session.read(unit, read.fc, address, count, timeout, if (validInterval) interval else 1000, false)
     })
-    if (state.polling) SecondaryAction("Hentikan polling", true, session::stop)
-    else SecondaryAction("Mulai polling", state.idle && error == null && validInterval, {
+    if (state.polling) SecondaryAction(bilingual("Hentikan polling", "Stop polling"), true, session::stop)
+    else SecondaryAction(bilingual("Mulai polling", "Start polling"), state.idle && error == null && validInterval, {
         session.read(unit, read.fc, address, count, timeout, interval, true)
     })
 }
@@ -60,12 +60,12 @@ private fun SamplePanel(state: SessionView) {
     var expanded by remember { mutableStateOf(false) }
     Surface(modifier = Modifier.fillMaxWidth(), color = FieldColors.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Sampel terakhir", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(bilingual("Sampel terakhir", "Last sample"), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             if (state.sample.isBlank() || state.sampleTimeMs == 0L) {
                 Hint(when {
-                    !state.connected -> "Belum ada sampel. Buka port, lalu pilih Baca sekali."
-                    state.busy || state.polling -> "Menunggu hasil pembacaan pertama."
-                    else -> "Belum ada sampel. Pilih fungsi dan alamat, lalu baca sekali."
+                    !state.connected -> bilingual("Belum ada sampel. Buka port, lalu pilih Baca sekali.", "No samples yet. Open a port, then select Read once.")
+                    state.busy || state.polling -> bilingual("Menunggu hasil pembacaan pertama.", "Waiting for the first read.")
+                    else -> bilingual("Belum ada sampel. Pilih fungsi dan alamat, lalu baca sekali.", "No samples yet. Choose a function and address, then read once.")
                 })
             } else {
                 SelectionContainer {
@@ -73,7 +73,7 @@ private fun SamplePanel(state: SessionView) {
                         maxLines = if (expanded) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis)
                 }
                 if (state.sample.length > 48 || state.sample.count { it == '\n' } >= 3) {
-                    TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Ringkas" else "Lihat semua nilai") }
+                    TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) bilingual("Ringkas", "Show less") else bilingual("Lihat semua nilai", "Show all values")) }
                 }
                 SampleAge(state.sampleTimeMs)
             }
@@ -89,5 +89,5 @@ private fun SampleAge(receivedAt: Long) {
             delay(1000)
         }
     }
-    Hint(if (seconds < 60) "Diterima $seconds detik lalu" else "Diterima ${seconds / 60} menit lalu")
+    Hint(if (seconds < 60) bilingual("Diterima $seconds detik lalu", "Received $seconds s ago") else bilingual("Diterima ${seconds / 60} menit lalu", "Received ${seconds / 60} min ago"))
 }
