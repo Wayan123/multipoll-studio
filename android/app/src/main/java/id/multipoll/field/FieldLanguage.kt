@@ -5,7 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 internal object FieldLanguage {
-    var english by mutableStateOf(false)
+    var english by mutableStateOf(true)
 }
 
 internal fun bilingual(id: String, en: String): String = if (FieldLanguage.english) en else id
